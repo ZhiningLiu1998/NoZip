@@ -16,7 +16,7 @@ public partial class MainWindow
     private async Task RunTestAsync(string path, string? password)
     {
         var token = BeginOperation("Preparing to test…");
-        var progress = new Progress<ArchiveProgress>(report =>
+        using var progress = new OperationProgress<ArchiveProgress>(this, report =>
         {
             if (_operation?.Token == token && !token.IsCancellationRequested)
                 ShowProgress("Testing", report.Entry, report.BytesProcessed, report.TotalBytes, report.FilesCompleted, report.TotalFiles);
@@ -45,6 +45,7 @@ public partial class MainWindow
         }
         finally
         {
+            progress.Dispose();
             EndOperation();
         }
     }

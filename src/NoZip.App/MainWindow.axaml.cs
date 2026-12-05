@@ -640,7 +640,7 @@ public partial class MainWindow : Window
     private async Task RunExtractionAsync(ExtractionRequest request)
     {
         var token = BeginOperation("Preparing to extract…");
-        var progress = new Progress<ExtractionProgress>(report =>
+        using var progress = new OperationProgress<ExtractionProgress>(this, report =>
         {
             if (_operation?.Token == token && !token.IsCancellationRequested)
                 ShowProgress("Extracting", report.Entry, report.BytesWritten, report.TotalBytes, report.FilesCompleted, report.TotalFiles);
@@ -674,6 +674,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            progress.Dispose();
             EndOperation();
         }
     }

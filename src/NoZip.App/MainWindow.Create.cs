@@ -439,7 +439,7 @@ public partial class MainWindow
     {
         var name = Path.GetFileName(request.Destination);
         var token = BeginOperation($"Creating {name}…");
-        var progress = new Progress<ArchiveProgress>(report =>
+        using var progress = new OperationProgress<ArchiveProgress>(this, report =>
         {
             if (_operation?.Token == token && !token.IsCancellationRequested)
                 ShowProgress("Adding", report.Entry, report.BytesProcessed, report.TotalBytes, report.FilesCompleted, report.TotalFiles);
@@ -459,6 +459,7 @@ public partial class MainWindow
         }
         finally
         {
+            progress.Dispose();
             EndOperation();
         }
         if (result is null || _closeWhenIdle)

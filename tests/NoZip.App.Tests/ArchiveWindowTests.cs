@@ -12,11 +12,12 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NoZip.Core;
 using Xunit;
+using Xunit.Abstractions;
 using static NoZip.App.Tests.UiDriver;
 
 namespace NoZip.App.Tests;
 
-public sealed class ArchiveWindowTests
+public sealed class ArchiveWindowTests(ITestOutputHelper output)
 {
     [AvaloniaTheory]
     [InlineData(false)]
@@ -314,6 +315,67 @@ public sealed class ArchiveWindowTests
             await Until(() => cancelled && Control<Button>(window, "OpenButton").IsEffectivelyEnabled, "Cancel did not stop extraction.");
             Assert.Contains("cancel", Control<TextBlock>(window, "StatusText").Text!, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("success", Control<TextBlock>(window, "StatusText").Classes);
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task AProgressBurstShowsTheLatestValueWithoutReplayingEveryChunk()
+    {
+        using var fixture = new ArchiveFixture();
+        IProgress<ExtractionProgress>? reports = null;
+        var finish = new TaskCompletionSource<ExtractionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var service = new TestArchiveService
+        {
+            Extract = (_, progress, token) =>
+            {
+                reports = progress;
+                return finish.Task.WaitAsync(token);
+            }
+        };
+        await InWindow(service, async window =>
+        {
+            await window.OpenArchiveAsync(fixture.ArchivePath);
+            Type(window, "DestinationBox", fixture.Destination);
+            Click(window, "ExtractAllButton");
+            await Until(() => reports is not null, "Extraction did not start.");
+            var bar = Control<ProgressBar>(window, "OperationProgress");
+            var updates = 0;
+            bar.PropertyChanged += (_, change) =>
+            {
+                if (change.Property == ProgressBar.ValueProperty)
+                    updates++;
+            };
+            try
+            {
+                // Hold the UI thread while producers fill its queue, then let it catch up.
+                for (var value = 1; value <= 10_000; value++)
+                    reports!.Report(new ExtractionProgress("large.bin", value, 20_000, 0, 1));
+                await Until(() => bar.Value == 10_000, "The latest progress value was not displayed.");
+                output.WriteLine("Progress value updates for a burst of 10000 reports: {0}", updates);
+                Assert.InRange(updates, 1, 2);
+                window.WindowState = WindowState.Minimized;
+                reports!.Report(new ExtractionProgress("large.bin", 15_000, 20_000, 0, 1));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(10_000, bar.Value);
+                window.WindowState = WindowState.Normal;
+                Assert.Equal(15_000, bar.Value);
+                window.Hide();
+                reports.Report(new ExtractionProgress("large.bin", 18_000, 20_000, 0, 1));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(15_000, bar.Value);
+                window.Show();
+                Assert.Equal(18_000, bar.Value);
+            }
+            finally
+            {
+                finish.TrySetResult(new ExtractionResult(1, 0, fixture.Destination));
+                await Until(() => Control<Button>(window, "OpenButton").IsEffectivelyEnabled,
+                    "Extraction did not finish.");
+            }
+            var completed = Control<TextBlock>(window, "StatusText").Text;
+            reports!.Report(new ExtractionProgress("late.bin", 19_000, 20_000, 0, 1));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(completed, Control<TextBlock>(window, "StatusText").Text);
         });
     }
 
