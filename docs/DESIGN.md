@@ -5,8 +5,8 @@ NoPlayer and NoZip share one visual standard. Its values live in
 explains them. Each app keeps its own layout and the components only it has.
 
 The standard uses the NoTools design language (`design/apple/spec.md`, Windows values): one accent,
-each app's own from the hue of its logo, muted status colours, glass in the chrome only, and every
-general preference in one Settings flyout. The values are copied, not shared at run time; the apps depend on
+each app's own from the hue of its logo, muted status colours, glass in layers that keep text readable
+over any desktop, and every general preference in one Settings flyout. The values are copied, not shared at run time; the apps depend on
 nothing outside their own package.
 
 ## Using it
@@ -25,7 +25,7 @@ nothing outside their own package.
 - Values only one app needs stay in that app, named for their role (for example NoPlayer's
   `SurfaceContentBrush`, NoZip's `FieldBrush`, `DropZoneBrush`, `ScrimBrush`).
 - The glass window backdrop is `src/<App>.App/Appearance/WindowBackdrop.cs` (namespace
-  `No.Appearance`), with `Appearance/GlassField.cs` for the liquid style, also identical in both
+  `No.Appearance`), with `Appearance/GlassField.cs` for the liquid style's ground, also identical in both
   repositories; see "Window backdrop". So is `Appearance/AppSettings.cs`, the settings file the glass
   and icon choices share, the icon styles and the loader of each app's icons; see "App icons".
 - To change the standard, edit both copies of the shared files and this document the same way, then
@@ -271,22 +271,39 @@ compositor through Avalonia's window transparency: acrylic on Windows 11 (build 
 the behind-window effect view on macOS. There is no blur inside the app, no refraction, no screen
 capture and no animation; dialogs stay opaque.
 
-- Chrome takes the glass, content does not. Frosted, the default style: the brand row, NoPlayer's
-  control bar and playlist and NoZip's toolbar and footer take `GlassBaseBrush`. Liquid: the control
-  bar and the playlist, or the toolbar and the footer, float as panes 8 px from the window's edges with
-  radius 12 and a 1 px `GlassRimBrush` edge, brighter at the top, while the glass shows; the brand row
-  and the ground around the panes are solid (`GlassField`, with a `SeparatorBrush` hairline at each
-  pane). NoPlayer's full screen keeps its flush strip. The video canvas, the file list, banners, cards,
-  fields, menus, flyouts and tooltips keep their opaque surfaces in both styles, and every state keeps
-  its usual token on top of the tint. Text on chrome is `TextPrimaryBrush` or `ChromeSecondaryBrush`,
-  never `TextSecondaryBrush` or a status colour. The liquid style is a look made of the same system
-  blur, panes and a static edge; it does not bend light the way macOS 26's Liquid Glass does.
-- Strength runs from 0, no glass, to 100, the default. The chrome colour keeps 1 − strength × 0.30 of
-  its opacity, as the NoTools sidebar: 82 % at 60, 70 % at 100. While the glass shows, the window
-  holds its own `GlassBaseBrush`, `ChromeSecondaryBrush` and `GlassAccentBrush`, deepened toward
-  `TextPrimaryBrush` just enough to keep 4.5:1 for chrome secondary text and 3:1 for the accent glyph of
-  a toggled button over a black or a white desktop right under the tint; without it they are removed
-  and the theme's brushes apply.
+- On Windows 11 Avalonia 11.3.23 draws its acrylic as a Gaussian blur, standard deviation 30, of what
+  lies behind the window, with no tint or luminosity layer of its own; NoDesk and NoGames show the
+  system's acrylic (`DWMSBT_TRANSIENTWINDOW`), which has them. The desktop right under a layer can be
+  anything from black to white, so the app's own layers keep the text readable. They take the same roles
+  as NoDesk's and NoGames' layers, with values of their own (the table below).
+- Layers, from the clearest: the ground (`GlassGroundBrush`) holds no text: the liquid style's ground
+  around its panes, and the brand row past the app's name. The sheet (`GlassBaseBrush`) is chrome that
+  holds text: NoPlayer's control bar and playlist and NoZip's toolbar and footer in the frosted style,
+  and the brand row behind the app's name (`GlassTitleBrush`, the sheet up to 128 px from the window's
+  edge and the ground from 208 px, in both styles). The liquid style's panes (`GlassPaneBrush`) are at
+  least as dense as the sheet. Content (`GlassContentBrush`) is NoZip's file list and NoPlayer's canvas
+  while no video is open; a video keeps the canvas black. A toggled icon button sits on a plate
+  (`GlassSelectedBrush`) under its glyph. The video, banners, cards, fields, menus, flyouts, tooltips and
+  dialogs stay opaque, and every state keeps its usual token on top of the layers.
+- Liquid: the control bar and the playlist, or the toolbar and the footer, float as panes 8 px from the
+  window's edges with radius 12 over the ground (`GlassField`). With the glass, a pane has its sheen at the
+  top (`GlassSheenBrush`, light theme, gone by half its height), a 1 px `GlassRimBrush` edge inside,
+  brighter at the top, and the darker `GlassEdgeBrush` line just outside, which keeps it apart from a
+  light desktop; without the glass the ground and the panes are solid, with a `SeparatorBrush` hairline at
+  each pane. The ground leaves the brand row and the content open, so no layer lies over another.
+  NoPlayer's full screen keeps its flush strip. The liquid style is a look made of the same system blur,
+  panes and a static edge; it does not bend light the way macOS 26's Liquid Glass does.
+- Strength runs from 0, no glass, to 100, the default. Each layer goes from its opaque surface at 0 to
+  its value at 100, mixed premultiplied, so the share of the desktop grows evenly with the strength: at
+  100 the ground lets 70 % of it through, the sheet 36 % in dark and 38 % in light, a pane 33 % and 40 %,
+  the content 15 % and 12 %.
+- Readability: over a black or a white desktop right under it, at every strength, a layer keeps ordinary
+  text, primary or secondary, at 4.5:1 or more, and icons and the glyph of a toggled button on its plate
+  at 3:1 or more. While the glass shows, the window holds its own `ChromeSecondaryBrush`,
+  `TextSecondaryBrush` and `GlassAccentBrush`, moved toward `TextPrimaryBrush` just enough for that on
+  the layer they sit on (the sheet in the frosted style, the panes in the liquid one, the content for
+  `TextSecondaryBrush`), and a secondary tone at most 60 % of the way, so captions and placeholders still
+  read as secondary; without the glass they are removed and the theme's brushes apply.
 - `WindowBackdrop.Attach(window, opaqueBackgroundKey, settings, policy)` in the window constructor
   requests the blur and adds the `glass` class to the window only when the strength is above 0 and the
   platform reports a blur level; the `liquid` class follows the style alone. Styles under
@@ -334,21 +351,36 @@ capture and no animation; dialogs stay opaque.
   requests the effect with the saved choice, a minimized window keeps its request, and a closed window
   reads no more settings. The controls update only when the state changes.
 
-| Key | Light | Dark |
+| Key, at strength 100 | Light | Dark |
 | --- | --- | --- |
-| `GlassBaseBrush` | `#B3E8E8EA` (70 %, strength 100) | `#B3171717` (70 %) |
-| `GlassAccentBrush` | `AccentBrush`, deepened on glass | `AccentBrush`, deepened on glass |
-| `GlassRimBrush` | `#B3FFFFFF` to `#26FFFFFF`, top to bottom | `#2EFFFFFF` to `#0DFFFFFF` |
+| `GlassGroundBrush` | `#4DF9F9FB` (30 %) | `#4D000000` (30 %) |
+| `GlassBaseBrush` | `#9FF9F9FB` (62 %) | `#A3000000` (64 %) |
+| `GlassTitleBrush` | `GlassBaseBrush` to 128 px, `GlassGroundBrush` from 208 px | the same |
+| `GlassPaneBrush` | `#99FFFFFF` (60 %) | `#AB0E0E10` (67 %) |
+| `GlassSheenBrush` | `#4DFFFFFF` at the top of a pane, gone by half its height | none (`#00FFFFFF`) |
+| `GlassContentBrush` | `#E0F2F2F2` (88 %) | `#D91E1E1E` (85 %) |
+| `GlassSelectedBrush` | `#D9E0E0E2` (85 %) | `#D9303032` (85 %) |
+| `GlassAccentBrush` | `AccentBrush`, deepened on its plate when needed | `AccentBrush`, deepened on its plate when needed |
+| `GlassRimBrush` | `#FFFFFFFF` to `#47FFFFFF`, top to bottom | `#4DFFFFFF` to `#0FFFFFFF` |
+| `GlassEdgeBrush` | `#29000000` | `#59000000` |
 | `SegmentSelectedBrush` | `#FFFFFF` | `#48484A` |
 
-In the worst case (a white backdrop behind a dark window, a black one behind a light window, alpha
-compositing in sRGB) text on the tint keeps 9.17 light and 9.15 dark at strength 60 and 6.67 and 5.90 at
-100. `ChromeSecondaryBrush` keeps 4.75 and 4.62 at 60 and is deepened to `#38383B` and `#D7D7DC` at 100
-(4.58 and 4.59). The accent glyph of a toggled button keeps 3.16 and 3.37 at 60 in NoPlayer (3.13 and
-3.40 in NoZip) and is deepened at 100 to `#4C4170` and `#C7BFE7` (3.14 and 3.01; NoZip `#65400A` and
-`#DDBFA1`, 3.14 and 3.01). `TextSecondaryBrush` would fall to 2.82 and 3.97 at 60,
-which is why chrome uses its own secondary tone. Accent text on a light tint over black stays below
-4.5:1, so light glass chrome carries accent only as glyphs.
+The worst cases, with a black or a white desktop right under the layer and alpha compositing in sRGB;
+at 0 the window is opaque:
+
+| Worst case | Light 0 | 50 | 100 | Dark 0 | 50 | 100 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Primary text on the sheet, a pane or the brand row's backing | 13.91 | 9.46 | 5.97 | 16.07 | 10.18 | 5.89 |
+| Secondary text and resting icons on the sheet or a pane | 7.21 | 4.90 | 4.54 | 8.11 | 5.14 | 4.58 |
+| Glyph of a toggled button on its plate | 4.71 | 4.81 | 4.58 | 6.04 | 5.87 | 5.22 |
+| Primary text on content | 15.20 | 13.26 | 11.59 | 14.94 | 12.00 | 9.29 |
+| Secondary text on content | 4.67 | 4.59 | 4.54 | 6.48 | 5.20 | 4.64 |
+| Accent text and folder glyphs on content | 5.99 | 5.23 | 4.57 | 7.32 | 5.88 | 4.55 |
+
+At 100 a secondary tone on chrome becomes `#333336` on the light sheet, `#313134` on a light pane and
+`#D7D7DC` in dark, and `TextSecondaryBrush` on content `#5C5C60` in light and `#ADADB2` in dark; the
+accent keeps its colour on its plate.
+Accent text stays off the sheet and the panes: light glass chrome carries accent only as glyphs.
 
 ## Small windows
 

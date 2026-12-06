@@ -29,6 +29,11 @@ try {
             -OutputDirectory "$ResultsDirectory/update-installer" 2>&1 |
             Tee-Object -FilePath "$ResultsDirectory/update-installer.log" | Out-Host
         if ($LASTEXITCODE -ne 0) { throw 'The native update installer checks failed.' }
+        & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive `
+            -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '../tests/ShellIcons.Tests.ps1') `
+            -OutputDirectory "$ResultsDirectory/shell-icons" 2>&1 |
+            Tee-Object -FilePath "$ResultsDirectory/shell-icons.log" | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'The native shell icon checks failed.' }
     }
 }
 finally {

@@ -162,12 +162,19 @@
     <Style Selector="Grid.compact Border.brand">
       <Setter Property="Padding" Value="12,0" />
     </Style>
-    <!-- Frosted glass: only the chrome takes the system backdrop; the list stays opaque. -->
+    <!-- Glass: the toolbar and the footer take the sheet, dense enough for their text over any desktop. The brand row and
+         the list follow below. -->
     <Style Selector=":is(Window).glass Border.chrome">
       <Setter Property="Background" Value="{DynamicResource GlassBaseBrush}" />
     </Style>
-    <!-- Liquid glass: the toolbar and the footer float as rounded panes over the list's solid ground (LiquidField),
-         which also takes the brand row; only the panes show the glass, with a light edge while it shows. -->
+    <!-- Liquid glass: the toolbar and the footer float as rounded panes over the ground (LiquidField), solid without
+         the glass and its clearest layer with it; with the glass the panes take their own layer and a light edge. -->
+    <Style Selector="a|GlassField#LiquidField">
+      <Setter Property="Fill" Value="{DynamicResource SurfaceListBrush}" />
+    </Style>
+    <Style Selector=":is(Window).glass a|GlassField#LiquidField">
+      <Setter Property="Fill" Value="{DynamicResource GlassGroundBrush}" />
+    </Style>
     <Style Selector=":is(Window).liquid Border.chrome">
       <Setter Property="Margin" Value="8,0,8,8" />
       <!-- 8 from the window, the 1 px edge, then 7: the content keeps the 16 px window edge, under the brand icon. -->
@@ -186,6 +193,7 @@
       <Setter Property="Padding" Value="3,4" />
     </Style>
     <Style Selector=":is(Window).liquid.glass Border.chrome">
+      <Setter Property="Background" Value="{DynamicResource GlassPaneBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource GlassRimBrush}" />
     </Style>
     <Style Selector=":is(Window).liquid Border.brand">
@@ -200,6 +208,14 @@
     </Style>
     <Style Selector="Grid#ContentArea">
       <Setter Property="Background" Value="{DynamicResource SurfaceListBrush}" />
+    </Style>
+    <!-- Glass, in both styles: the brand row takes the sheet behind the app's name and clears past it, and the list is
+         content over the glass. -->
+    <Style Selector=":is(Window).glass Border.brand">
+      <Setter Property="Background" Value="{DynamicResource GlassTitleBrush}" />
+    </Style>
+    <Style Selector=":is(Window).glass Grid#ContentArea">
+      <Setter Property="Background" Value="{DynamicResource GlassContentBrush}" />
     </Style>
 
     <!-- Breadcrumb: path segments with chevrons; the current folder is emphasized. -->
@@ -568,8 +584,9 @@
   </Window.Styles>
 
   <Grid Name="Root" RowDefinitions="Auto,Auto,*,Auto,Auto">
-    <!-- Liquid glass only: the solid ground under everything, open where the toolbar and the footer float. -->
-    <a:GlassField Name="LiquidField" Grid.RowSpan="5" Fill="{DynamicResource SurfaceListBrush}" />
+    <!-- Liquid glass only: the ground under everything, open where the toolbar and the footer float and where the brand
+         row and the list draw their own layers. -->
+    <a:GlassField Name="LiquidField" Grid.RowSpan="5" />
     <!-- The brand on a line of its own under the title bar, on the toolbar's chrome; it moves the window. -->
     <Border Name="BrandRow" Classes="chrome brand" PointerPressed="OnBrandPointerPressed">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

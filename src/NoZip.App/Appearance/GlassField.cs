@@ -7,11 +7,13 @@ using Avalonia.Media;
 namespace No.Appearance;
 
 /// <summary>
-/// The solid ground of the liquid glass style. It fills its bounds with <see cref="Fill"/> except where a pane floats and
-/// draws a 1 px <see cref="Outline"/> just outside each pane, so the window's glass shows through the panes alone and
-/// the content around them stays solid. Put it first in the window's root panel, across all of it. A pane is a visible
-/// <see cref="Border"/> in <see cref="Panes"/>, with its own margin and corner radius. It draws again only when a pane
-/// moves, resizes, changes shape, shows or hides; never per frame. Input passes through it.
+/// The ground of the liquid glass style: solid without the glass, the window's clearest glass with it. It fills its
+/// bounds with <see cref="Fill"/> except where a pane floats or an opening lies, and draws a 1 px <see cref="Outline"/>
+/// just outside each pane. Panes and openings draw their own layers, so no layer lies over another. Put it first in the
+/// window's root panel, across all of it. A pane is a visible <see cref="Border"/> in <see cref="Panes"/>, with its own
+/// margin and corner radius; an opening is a visible control in <see cref="Openings"/>, such as the content area. It
+/// draws again only when one of them moves, resizes, changes shape, shows or hides; never per frame. Input passes
+/// through it.
 /// </summary>
 public sealed class GlassField : Control
 {
@@ -22,7 +24,8 @@ public sealed class GlassField : Control
         AvaloniaProperty.Register<GlassField, IBrush?>(nameof(Outline));
 
     private IReadOnlyList<Border> _panes = [];
-    private List<(Rect Bounds, double Radius)> _holes = [];
+    private IReadOnlyList<Control> _openings = [];
+    private List<(Rect Bounds, double Radius, bool Pane)> _holes = [];
     private TopLevel? _topLevel;
 
     static GlassField()
@@ -44,13 +47,24 @@ public sealed class GlassField : Control
         set => SetValue(OutlineProperty, value);
     }
 
-    /// <summary>The panes the field leaves open.</summary>
+    /// <summary>The panes the field leaves open, each with the outline around it.</summary>
     public IReadOnlyList<Border> Panes
     {
         get => _panes;
         set
         {
             _panes = value ?? [];
+            Update();
+        }
+    }
+
+    /// <summary>The other areas the field leaves open, without an outline: those that draw their own layer.</summary>
+    public IReadOnlyList<Control> Openings
+    {
+        get => _openings;
+        set
+        {
+            _openings = value ?? [];
             Update();
         }
     }
@@ -91,7 +105,7 @@ public sealed class GlassField : Control
             {
                 geometry.SetFillRule(FillRule.EvenOdd);
                 AddShape(geometry, bounds, 0);
-                foreach (var (hole, radius) in _holes)
+                foreach (var (hole, radius, _) in _holes)
                     AddShape(geometry, hole, radius);
             }
             context.DrawGeometry(fill, null, field);
@@ -99,23 +113,31 @@ public sealed class GlassField : Control
         if (Outline is { } outline)
         {
             var pen = new Pen(outline, 1);
-            foreach (var (hole, radius) in _holes)
-                context.DrawRectangle(null, pen, new RoundedRect(hole.Inflate(0.5), radius + 0.5, radius + 0.5));
+            foreach (var (hole, radius, pane) in _holes)
+            {
+                if (pane)
+                    context.DrawRectangle(null, pen, new RoundedRect(hole.Inflate(0.5), radius + 0.5, radius + 0.5));
+            }
         }
     }
 
     private void OnLayoutUpdated(object? sender, EventArgs e) => Update();
 
-    // Redraws only when the panes' places or shapes changed since the last drawing.
+    // Redraws only when the places or shapes of the panes and openings changed since the last drawing.
     private void Update()
     {
         if (!IsVisible)
             return;
-        var holes = new List<(Rect, double)>();
+        var holes = new List<(Rect, double, bool)>();
         foreach (var pane in _panes)
         {
             if (pane.IsEffectivelyVisible && pane.TranslatePoint(default, this) is { } origin)
-                holes.Add((new Rect(origin, pane.Bounds.Size), pane.CornerRadius.TopLeft));
+                holes.Add((new Rect(origin, pane.Bounds.Size), pane.CornerRadius.TopLeft, true));
+        }
+        foreach (var opening in _openings)
+        {
+            if (opening.IsEffectivelyVisible && opening.TranslatePoint(default, this) is { } origin)
+                holes.Add((new Rect(origin, opening.Bounds.Size), opening is Border border ? border.CornerRadius.TopLeft : 0, false));
         }
         if (holes.SequenceEqual(_holes))
             return;

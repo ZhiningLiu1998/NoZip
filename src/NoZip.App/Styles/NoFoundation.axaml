@@ -31,14 +31,28 @@
           <SolidColorBrush x:Key="SuccessBrush" Color="#3F7A5A" />
           <SolidColorBrush x:Key="TrackBrush" Color="#C6C6C6" />
           <SolidColorBrush x:Key="ThumbBrush" Color="#FFFFFF" />
-          <!-- Glass at the default strength 100; WindowBackdrop sets the window's own tint and tones while the glass shows. -->
-          <SolidColorBrush x:Key="GlassBaseBrush" Color="#B3E8E8EA" />
+          <!-- The glass layers at strength 100 (docs/DESIGN.md, "Window backdrop"). While the glass shows,
+               WindowBackdrop gives the window its own copies at the chosen strength, between these and the opaque
+               surfaces, and the tones drawn on them. -->
+          <SolidColorBrush x:Key="GlassBaseBrush" Color="#9FF9F9FB" />
+          <SolidColorBrush x:Key="GlassGroundBrush" Color="#4DF9F9FB" />
+          <SolidColorBrush x:Key="GlassPaneBrush" Color="#99FFFFFF" />
+          <SolidColorBrush x:Key="GlassSheenBrush" Color="#4DFFFFFF" />
+          <SolidColorBrush x:Key="GlassContentBrush" Color="#E0F2F2F2" />
+          <SolidColorBrush x:Key="GlassSelectedBrush" Color="#D9E0E0E2" />
           <SolidColorBrush x:Key="GlassAccentBrush" Color="{StaticResource BrandAccentLight}" />
-          <!-- Liquid glass: the light edge of a floating pane, brighter at the top. -->
-          <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-            <GradientStop Offset="0" Color="#B3FFFFFF" />
-            <GradientStop Offset="1" Color="#26FFFFFF" />
+          <!-- The brand row: the glass behind the app's name, clearing past it. -->
+          <LinearGradientBrush x:Key="GlassTitleBrush" StartPoint="0,0" EndPoint="208,0">
+            <GradientStop Offset="0" Color="#9FF9F9FB" />
+            <GradientStop Offset="0.615" Color="#9FF9F9FB" />
+            <GradientStop Offset="1" Color="#4DF9F9FB" />
           </LinearGradientBrush>
+          <!-- Liquid glass: the light edge of a floating pane, brighter at the top, and the line just outside it. -->
+          <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Offset="0" Color="#FFFFFFFF" />
+            <GradientStop Offset="1" Color="#47FFFFFF" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="GlassEdgeBrush" Color="#29000000" />
           <SolidColorBrush x:Key="SegmentSelectedBrush" Color="#FFFFFF" />
           <StaticResource x:Key="SliderTrackFill" ResourceKey="TrackBrush" />
           <StaticResource x:Key="SliderTrackFillPointerOver" ResourceKey="TrackBrush" />
@@ -88,12 +102,23 @@
           <SolidColorBrush x:Key="SuccessBrush" Color="#7FB08F" />
           <SolidColorBrush x:Key="TrackBrush" Color="#4E4E4E" />
           <SolidColorBrush x:Key="ThumbBrush" Color="#E6E6E6" />
-          <SolidColorBrush x:Key="GlassBaseBrush" Color="#B3171717" />
+          <SolidColorBrush x:Key="GlassBaseBrush" Color="#A3000000" />
+          <SolidColorBrush x:Key="GlassGroundBrush" Color="#4D000000" />
+          <SolidColorBrush x:Key="GlassPaneBrush" Color="#AB0E0E10" />
+          <SolidColorBrush x:Key="GlassSheenBrush" Color="#00FFFFFF" />
+          <SolidColorBrush x:Key="GlassContentBrush" Color="#D91E1E1E" />
+          <SolidColorBrush x:Key="GlassSelectedBrush" Color="#D9303032" />
           <SolidColorBrush x:Key="GlassAccentBrush" Color="{StaticResource BrandAccentDark}" />
-          <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-            <GradientStop Offset="0" Color="#2EFFFFFF" />
-            <GradientStop Offset="1" Color="#0DFFFFFF" />
+          <LinearGradientBrush x:Key="GlassTitleBrush" StartPoint="0,0" EndPoint="208,0">
+            <GradientStop Offset="0" Color="#A3000000" />
+            <GradientStop Offset="0.615" Color="#A3000000" />
+            <GradientStop Offset="1" Color="#4D000000" />
           </LinearGradientBrush>
+          <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Offset="0" Color="#4DFFFFFF" />
+            <GradientStop Offset="1" Color="#0FFFFFFF" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="GlassEdgeBrush" Color="#59000000" />
           <SolidColorBrush x:Key="SegmentSelectedBrush" Color="#48484A" />
           <StaticResource x:Key="SliderTrackFill" ResourceKey="TrackBrush" />
           <StaticResource x:Key="SliderTrackFillPointerOver" ResourceKey="TrackBrush" />
@@ -554,8 +579,10 @@
     <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
-  <!-- On glass the toggled glyph takes the accent deepened for the strength, so it keeps 3:1 over any desktop. -->
+  <!-- On glass a toggled button sits on a denser plate of the glass, so it shows over any desktop, and its glyph
+       keeps 3:1 on that plate. -->
   <Style Selector=":is(Window).glass ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GlassSelectedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GlassAccentBrush}" />
   </Style>
   <!-- Disabled controls keep their resting look at 40 %. -->
@@ -705,13 +732,17 @@
     <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <!-- Liquid glass: the solid ground around the floating panes, with a hairline at their edge. -->
+  <!-- Liquid glass: the ground around the floating panes, with a hairline at their edge; over the glass the line is
+       the darker edge that keeps a pane apart from a light desktop. Each app sets the ground's fill. -->
   <Style Selector="a|GlassField">
     <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector=":is(Window).liquid a|GlassField">
     <Setter Property="IsVisible" Value="True" />
     <Setter Property="Outline" Value="{DynamicResource SeparatorBrush}" />
+  </Style>
+  <Style Selector=":is(Window).liquid.glass a|GlassField">
+    <Setter Property="Outline" Value="{DynamicResource GlassEdgeBrush}" />
   </Style>
   <!-- The row under a disclosure row: a label and its choices, as tall as 40 px swatches with 4 above and below. -->
   <Style Selector="Grid.choiceRow">

@@ -75,9 +75,10 @@ public partial class MainWindow : Window
         Backdrop = WindowBackdrop.Attach(this, "SurfaceListBrush", backdropSettings, backdropPolicy);
         Backdrop.BindControls(GlassFrostedChoice, GlassLiquidChoice, GlassStrengthSlider, GlassStrengthReading,
             FrostedGlassReason, GlassSaveError);
-        // Liquid glass: the toolbar and the footer are the panes; the brand row stays on the solid ground.
+        // Liquid glass: the toolbar and the footer are the panes; the brand row and the list draw their own layers.
         LiquidField.Panes = Root.Children.OfType<Border>()
             .Where(border => border.Classes.Contains("chrome") && !border.Classes.Contains("brand")).ToArray();
+        LiquidField.Openings = [BrandRow, ContentArea];
         _iconChoices = new()
         {
             [AppIconStyle.Simple] = IconSimpleChoice,

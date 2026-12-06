@@ -38,7 +38,7 @@ public interface IBackdropSettings
     void Save(bool frostedGlass);
 }
 
-/// <summary>How the glass looks: frosted, the default, or liquid, whose chrome floats as panes over solid content.</summary>
+/// <summary>How the glass looks: frosted, the default, or liquid, whose controls float as panes over a clearer ground.</summary>
 public enum GlassStyle
 {
     Frosted,
@@ -435,6 +435,8 @@ public static class SystemBackdropPolicy
 /// beforehand. The "liquid" class follows the style alone, with or without the blur. The effect is requested only
 /// while the window is shown and not full screen; a closed window reads no more settings.
 /// <see cref="Changed"/> is raised only when what it reports changes.
+/// On Windows the acrylic is a blur of what lies behind, with no tint of its own, so the layers the app lays over it
+/// (the theme's Glass brushes) are what keep text readable over any desktop.
 /// </summary>
 public sealed class WindowBackdrop
 {
@@ -444,12 +446,22 @@ public sealed class WindowBackdrop
     /// <summary>The strength until the user chooses one, and what turning the glass on restores when none was kept.</summary>
     public const int DefaultIntensity = 100;
 
-    // How much of the chrome's colour gives way to the backdrop at full strength, as on the NoTools sidebar: the colour
-    // keeps 82 % at strength 60 and 70 % at 100.
-    private const double ChromeClear = 0.30;
-    private const string TintKey = "GlassBaseBrush";
+    // The glass layers. The theme holds each one at strength 100; while the glass shows, the window holds its own copy at
+    // the chosen strength and the tones drawn on them.
+    private const string SheetKey = "GlassBaseBrush";
+    private const string GroundKey = "GlassGroundBrush";
+    private const string PaneKey = "GlassPaneBrush";
+    private const string SheenKey = "GlassSheenBrush";
+    private const string ContentKey = "GlassContentBrush";
+    private const string SelectedKey = "GlassSelectedBrush";
+    private const string TitleKey = "GlassTitleBrush";
     private const string ChromeSecondaryKey = "ChromeSecondaryBrush";
+    private const string TextSecondaryKey = "TextSecondaryBrush";
     private const string AccentKey = "GlassAccentBrush";
+    // How far a secondary tone may move toward the primary one, so captions and placeholders still read as secondary.
+    private const double SecondaryReach = 0.6;
+    // The brand row: the sheet behind the app's name up to TitleBacking, clearing to the ground by TitleFade.
+    private const double TitleBacking = 128, TitleFade = 208;
     private const string LegacyName = "Frosted glass";
     private const string GlassName = "Glass";
 
@@ -466,7 +478,12 @@ public sealed class WindowBackdrop
     private readonly IBackdropSettings? _settings;
     private readonly IGlassSettings? _glass;
     private readonly IBackdropPolicy _policy;
-    private readonly SolidColorBrush _tint = new(), _chromeSecondary = new(), _accent = new();
+    private readonly SolidColorBrush _sheet = new(), _ground = new(), _content = new(), _selected = new(),
+        _chromeSecondary = new(), _textSecondary = new(), _accent = new();
+    // A pane: its sheen at the top, gone by half its height. The brand row: the sheet, then the ground.
+    private readonly LinearGradientBrush _pane = Gradient(new(0, 0, RelativeUnit.Relative), new(0, 1, RelativeUnit.Relative), 0, 0.5, 1);
+    private readonly LinearGradientBrush _title =
+        Gradient(new(0, 0, RelativeUnit.Absolute), new(TitleFade, 0, RelativeUnit.Absolute), 0, TitleBacking / TitleFade, 1);
     private BackdropAvailability _system;
     private bool _refused;
     // The strength shown, the one last saved, and the one turning the glass on again restores.
@@ -870,43 +887,121 @@ public sealed class WindowBackdrop
         Tint();
     }
 
-    // While the glass shows: the chrome colour at the strength, and the tones drawn on it deepened just enough to keep
-    // their contrast over a black or a white desktop right under the glass, so nothing about the system material is
-    // assumed: 4.5:1 for chrome secondary text, 3:1 for the accent glyph of a toggled button. The window's own resources
-    // carry them; without the glass they are removed and the theme's brushes apply.
+    // While the glass shows, the window holds its layers at the strength and the tones drawn on them. Each layer goes,
+    // premultiplied, from its opaque surface at strength 0 to the theme's strength-100 value, so the share of the desktop
+    // grows evenly with the strength. The acrylic has no tint of its own, so nothing about the desktop is assumed: a tone
+    // is deepened just enough to keep its contrast over a black or a white desktop right under the layer it sits on,
+    // 4.5:1 for text and 3:1 for the glyph of a toggled button on its plate; a secondary tone moves at most
+    // SecondaryReach of the way to the primary one. Without the glass the window's copies are removed and the theme's
+    // brushes apply.
     private void Tint()
     {
-        var theme = _window.ActualThemeVariant;
-        if (!_active || ThemeColor("SurfaceBaseBrush", theme) is not { } chrome
-            || ThemeColor("TextPrimaryBrush", theme) is not { } text || ThemeColor(ChromeSecondaryKey, theme) is not { } secondary
-            || ThemeColor("AccentBrush", theme) is not { } accent || ThemeColor("FillSelectedBrush", theme) is not { } selected)
+        if (!_active || ReadPalette(_window.ActualThemeVariant) is not { } p)
         {
             if (_tinted)
             {
-                _window.Resources.Remove(TintKey);
-                _window.Resources.Remove(ChromeSecondaryKey);
-                _window.Resources.Remove(AccentKey);
+                foreach (var (key, _) in Tints)
+                    _window.Resources.Remove(key);
                 _tinted = false;
             }
             return;
         }
-        _tint.Color = Color.FromArgb((byte)Math.Round(255 * (1 - _intensity / 100.0 * ChromeClear)), chrome.R, chrome.G, chrome.B);
-        Color[] grounds = [Over(_tint.Color, Colors.Black), Over(_tint.Color, Colors.White)];
-        _chromeSecondary.Color = Legible(secondary, text, grounds, 4.5);
-        _accent.Color = Legible(accent, text, [Over(selected, grounds[0]), Over(selected, grounds[1])], 3);
+        var strength = _intensity / 100.0;
+        var sheet = Layer(p.Base, p.Sheet, strength);
+        var ground = Layer(p.Base, p.Ground, strength);
+        var pane = Layer(p.Base, p.Pane, strength);
+        var paneTop = Stack(Color.FromArgb((byte)Math.Round(p.Sheen.A * strength), p.Sheen.R, p.Sheen.G, p.Sheen.B), pane);
+        var content = Layer(p.List, p.Content, strength);
+        var selected = Layer(Over(p.Selected, p.Base), p.Plate, strength);
+        _sheet.Color = sheet;
+        _ground.Color = ground;
+        _content.Color = content;
+        _selected.Color = selected;
+        SetStops(_pane, paneTop, pane, pane);
+        SetStops(_title, sheet, sheet, ground);
+        // Controls sit on the panes in the liquid style and on the sheet in the frosted one.
+        var controls = _style == GlassStyle.Liquid ? Grounds(pane, paneTop) : Grounds(sheet);
+        _chromeSecondary.Color = Legible(p.ChromeSecondary, p.Text, controls, 4.5, SecondaryReach);
+        _accent.Color = Legible(p.Accent, p.Text, controls.Select(under => Over(selected, under)).ToArray(), 3, 1);
+        _textSecondary.Color = Legible(p.TextSecondary, p.Text, Grounds(content), 4.5, SecondaryReach);
         if (_tinted)
             return;
-        _window.Resources[TintKey] = _tint;
-        _window.Resources[ChromeSecondaryKey] = _chromeSecondary;
-        _window.Resources[AccentKey] = _accent;
+        foreach (var (key, brush) in Tints)
+            _window.Resources[key] = brush;
         _tinted = true;
     }
 
-    // The theme's own colour, not this window's tinted one.
+    private (string Key, IBrush Brush)[] Tints =>
+    [
+        (SheetKey, _sheet), (GroundKey, _ground), (PaneKey, _pane), (ContentKey, _content), (SelectedKey, _selected),
+        (TitleKey, _title), (ChromeSecondaryKey, _chromeSecondary), (TextSecondaryKey, _textSecondary), (AccentKey, _accent)
+    ];
+
+    // The theme's own colours, not this window's copies; null when one is missing.
+    private sealed record Palette(Color Base, Color List, Color Text, Color ChromeSecondary, Color TextSecondary,
+        Color Accent, Color Selected, Color Sheet, Color Ground, Color Pane, Color Sheen, Color Content, Color Plate);
+
+    private static Palette? ReadPalette(ThemeVariant theme)
+    {
+        string[] keys =
+        [
+            "SurfaceBaseBrush", "SurfaceListBrush", "TextPrimaryBrush", ChromeSecondaryKey, TextSecondaryKey, "AccentBrush",
+            "FillSelectedBrush", SheetKey, GroundKey, PaneKey, SheenKey, ContentKey, SelectedKey
+        ];
+        var c = new Color[keys.Length];
+        for (var i = 0; i < keys.Length; i++)
+        {
+            if (ThemeColor(keys[i], theme) is not { } color)
+                return null;
+            c[i] = color;
+        }
+        return new(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]);
+    }
+
     private static Color? ThemeColor(string key, ThemeVariant theme) =>
         Application.Current is { } app && app.TryGetResource(key, theme, out var value) && value is ISolidColorBrush brush
             ? brush.Color
             : null;
+
+    private static LinearGradientBrush Gradient(RelativePoint start, RelativePoint end, params double[] offsets)
+    {
+        var brush = new LinearGradientBrush { StartPoint = start, EndPoint = end };
+        foreach (var offset in offsets)
+            brush.GradientStops.Add(new GradientStop(Colors.Transparent, offset));
+        return brush;
+    }
+
+    private static void SetStops(LinearGradientBrush brush, params Color[] colors)
+    {
+        for (var i = 0; i < colors.Length; i++)
+            brush.GradientStops[i].Color = colors[i];
+    }
+
+    // An opaque surface at strength 0, the layer's glass colour at 1, mixed premultiplied in between.
+    private static Color Layer(Color opaque, Color glass, double strength)
+    {
+        var glassAlpha = glass.A / 255.0;
+        var alpha = 1 - strength + strength * glassAlpha;
+        if (alpha <= 0)
+            return Colors.Transparent;
+        byte Mix(byte from, byte to) => (byte)Math.Round(((1 - strength) * from + strength * glassAlpha * to) / alpha);
+        return Color.FromArgb((byte)Math.Round(alpha * 255), Mix(opaque.R, glass.R), Mix(opaque.G, glass.G),
+            Mix(opaque.B, glass.B));
+    }
+
+    // One colour over another, both with alpha, as one colour.
+    private static Color Stack(Color top, Color under)
+    {
+        double over = top.A / 255.0, below = under.A / 255.0, alpha = over + below * (1 - over);
+        if (alpha <= 0)
+            return Colors.Transparent;
+        byte Mix(byte t, byte u) => (byte)Math.Round((t * over + u * below * (1 - over)) / alpha);
+        return Color.FromArgb((byte)Math.Round(alpha * 255), Mix(top.R, under.R), Mix(top.G, under.G), Mix(top.B, under.B));
+    }
+
+    // A layer over a black and over a white desktop.
+    private static Color[] Grounds(params Color[] layers) =>
+        layers.SelectMany(layer => new[] { Over(layer, Colors.Black), Over(layer, Colors.White) }).ToArray();
 
     private static Color Over(Color top, Color under)
     {
@@ -915,18 +1010,21 @@ public sealed class WindowBackdrop
         return Color.FromRgb(Mix(top.R, under.R), Mix(top.G, under.G), Mix(top.B, under.B));
     }
 
-    // The tone, or the least step toward `toward` that reaches the ratio on every ground.
-    private static Color Legible(Color tone, Color toward, Color[] grounds, double ratio)
+    // The tone, or the least step toward `toward`, at most `reach` of the way, that reaches the ratio on every ground.
+    private static Color Legible(Color tone, Color toward, Color[] grounds, double ratio, double reach)
     {
-        for (var step = 0; step < 20; step++)
+        Color At(double amount)
         {
-            var amount = step / 20.0;
             byte Mix(byte from, byte to) => (byte)Math.Round(from + (to - from) * amount);
-            var candidate = Color.FromRgb(Mix(tone.R, toward.R), Mix(tone.G, toward.G), Mix(tone.B, toward.B));
+            return Color.FromRgb(Mix(tone.R, toward.R), Mix(tone.G, toward.G), Mix(tone.B, toward.B));
+        }
+        for (var step = 0; step <= 20 && step / 20.0 <= reach + 1e-9; step++)
+        {
+            var candidate = At(step / 20.0);
             if (grounds.All(ground => Contrast(candidate, ground) >= ratio))
                 return candidate;
         }
-        return toward;
+        return At(reach);
     }
 
     // WCAG 2 contrast and relative luminance.
