@@ -54,7 +54,7 @@ public sealed class AppIconTests
         var shown = Pixels(Assets.GetBitmap(AppIconStyle.Simple, 22, 1), 22);
         for (var y = 0; y < 22; y++)
             Assert.Equal(file.AsSpan(rows + (21 - y) * 88, 88).ToArray(), shown.AsSpan(y * 88, 88).ToArray());
-        // Clear in the tile's rounded corner, opaque at its centre.
+        // Clear in the corner, which the glyph leaves to the background, and opaque at its centre.
         Assert.Equal(0, shown[3]);
         Assert.Equal(255, shown[(11 * 22 + 11) * 4 + 3]);
     }

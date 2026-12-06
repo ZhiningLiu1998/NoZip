@@ -1,16 +1,17 @@
 // Regenerate the ICO files from the SVGs in this directory: node <this directory>/render.js, with Node
 // and Playwright installed. PLAYWRIGHT_MODULE and CHROMIUM_PATH can select an existing installation.
 //
-// For every <name>.svg except <name>-small.svg, writes <name>.ico: 16, 20, 22, 24, 28, 32, 33, 40, 44,
-// 48 and 64 as 32-bit BMPs with an AND mask, 256 as PNG; 22, 28, 33 and 44 are the 22-point brand row
-// at 100, 125, 150 and 200 %. Each size is drawn from the vector at that size: up to 48 px from
-// <name>-small.svg where there is one, fitted to that size's pixel grid first (fitToGrid); larger
+// For every brand SVG <name>.svg except <name>-small.svg, writes <name>.ico from windows/<name>.svg, the
+// plate-less Windows source: 16, 20, 22, 24, 28, 30, 32, 33, 36, 40, 44, 48 and 64 as 32-bit BMPs with an
+// AND mask, 256 as PNG; 22, 28, 33 and 44 are the 22-point brand row at 100, 125, 150 and 200 %, and 30
+// and 36 the taskbar at 125 and 150 %. Each size is drawn from the vector at that size: up to 48 px from
+// windows/<name>-small.svg where there is one, fitted to that size's pixel grid first (fitToGrid); larger
 // sizes as drawn.
 const fs = require('fs');
 const path = require('path');
 
 const FOLDERS = [__dirname];
-const ICO_SIZES = [16, 20, 22, 24, 28, 32, 33, 40, 44, 48, 64, 256];
+const ICO_SIZES = [16, 20, 22, 24, 28, 30, 32, 33, 36, 40, 44, 48, 64, 256];
 // The largest size drawn from the small SVG and fitted to the grid.
 const SMALL = 48;
 
@@ -83,14 +84,38 @@ function fitToGrid(svg, size) {
     ({ dot, r: +dot.getAttribute('r'), x: +dot.getAttribute('cx'), y: +dot.getAttribute('cy') }));
   let pitch = Infinity;
   for (const a of dots) for (const b of dots) if (a !== b) pitch = Math.min(pitch, Math.hypot(a.x - b.x, a.y - b.y));
+  // data-dots="pixels" on the svg (the Windows sources): the dots join until two-pixel dots fit with a pixel
+  // between them, at a 3 px pitch; joined dots make one-pixel lines and fill the cell between any four of
+  // them, so a solid area of dots stays solid; and a dot of 2 px or less is a square of whole pixels, so it
+  // stays solid instead of a grey disc.
+  const pixels = svg.getAttribute('data-dots') === 'pixels', joined = pitch * scale < (pixels ? 3 : 2);
   for (const d of dots) {
     d.size = Math.max(1, Math.round(2 * d.r * scale));
+    if (pixels) d.size = joined ? 1 : Math.max(1, Math.min(d.size, Math.floor(pitch * scale) - 1));
     const snap = c => d.size % 2 ? Math.floor(c * scale) : Math.round(c * scale - d.size / 2);
     d.px = snap(d.x); d.py = snap(d.y);
+    if (pixels && d.size <= 2) {
+      const square = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      square.setAttribute('x', d.px / scale); square.setAttribute('y', d.py / scale);
+      square.setAttribute('width', d.size / scale); square.setAttribute('height', d.size / scale);
+      d.dot.replaceWith(square); d.dot = square;
+      continue;
+    }
     d.dot.setAttribute('cx', (d.px + d.size / 2) / scale); d.dot.setAttribute('cy', (d.py + d.size / 2) / scale);
     d.dot.setAttribute('r', d.size / 2 / scale);
   }
-  if (pitch * scale >= 2) return;
+  if (!joined) return;
+  if (pixels) {
+    const at = (x, y) => dots.find(d => Math.abs(d.x - x) < pitch / 100 && Math.abs(d.y - y) < pitch / 100);
+    for (const a of dots) {
+      const e = at(a.x + pitch, a.y + pitch);
+      if (!e || !at(a.x + pitch, a.y) || !at(a.x, a.y + pitch) || e.dot.parentNode !== a.dot.parentNode) continue;
+      const cell = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      cell.setAttribute('x', a.px / scale); cell.setAttribute('y', a.py / scale);
+      cell.setAttribute('width', (e.px + e.size - a.px) / scale); cell.setAttribute('height', (e.py + e.size - a.py) / scale);
+      a.dot.parentNode.appendChild(cell);
+    }
+  }
   for (const a of dots) for (const b of dots) {
     if (a.dot.parentNode !== b.dot.parentNode || a.size !== b.size || b.y < a.y || (b.y === a.y && b.x <= a.x)) continue;
     if (Math.hypot(a.x - b.x, a.y - b.y) > pitch * Math.SQRT2 * 1.05) continue;
@@ -139,6 +164,34 @@ function ico(frames) {
   return Buffer.concat([head, ...entries.map(e => e.data)]);
 }
 
+// One icon's frames: each size drawn from its SVG, up to SMALL px from the -small.svg beside it where
+// there is one; the PNG and the straight RGBA pixels of each.
+async function draw(page, dir, name, sizes) {
+  const read = file => fs.readFileSync(path.join(dir, file), 'utf8');
+  const full = read(name + '.svg');
+  const small = fs.existsSync(path.join(dir, name + '-small.svg')) ? read(name + '-small.svg') : full;
+  const shots = await page.evaluate(async ({ full, small, sizes, limit }) => {
+    const shots = [];
+    for (const size of sizes) {
+      const svg = new DOMParser().parseFromString(size <= limit ? small : full, 'image/svg+xml').documentElement;
+      if (size <= limit) fitToGrid(svg, size);
+      svg.setAttribute('width', size); svg.setAttribute('height', size);
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, size, size);
+      shots.push({ size, png: c.toDataURL('image/png').split(',')[1], rgba: Array.from(x.getImageData(0, 0, size, size).data) });
+    }
+    return shots;
+  }, { full, small, sizes, limit: SMALL });
+  const frames = {};
+  for (const s of shots) frames[s.size] = { png: Buffer.from(s.png, 'base64'), rgba: s.rgba };
+  return frames;
+}
+
 async function main() {
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -149,31 +202,7 @@ async function main() {
     for (const dir of FOLDERS) {
       for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.svg') && !f.endsWith('-small.svg')).sort()) {
         const name = file.slice(0, -4);
-        const full = fs.readFileSync(path.join(dir, file), 'utf8');
-        const smallFile = path.join(dir, name + '-small.svg');
-        const small = fs.existsSync(smallFile) ? fs.readFileSync(smallFile, 'utf8') : full;
-        const sizes = ICO_SIZES;
-        // Draw each size as an image; keep the PNG and the straight RGBA pixels.
-        const shots = await page.evaluate(async ({ full, small, sizes, limit }) => {
-          const shots = [];
-          for (const size of sizes) {
-            const svg = new DOMParser().parseFromString(size <= limit ? small : full, 'image/svg+xml').documentElement;
-            if (size <= limit) fitToGrid(svg, size);
-            svg.setAttribute('width', size); svg.setAttribute('height', size);
-            const img = new Image();
-            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-            await img.decode();
-            const c = document.createElement('canvas');
-            c.width = c.height = size;
-            const x = c.getContext('2d', { willReadFrequently: true });
-            x.drawImage(img, 0, 0, size, size);
-            shots.push({ size, png: c.toDataURL('image/png').split(',')[1], rgba: Array.from(x.getImageData(0, 0, size, size).data) });
-          }
-          return shots;
-        }, { full, small, sizes, limit: SMALL });
-        const frames = {};
-        for (const s of shots) frames[s.size] = { png: Buffer.from(s.png, 'base64'), rgba: s.rgba };
-        fs.writeFileSync(path.join(dir, name + '.ico'), ico(frames));
+        fs.writeFileSync(path.join(dir, name + '.ico'), ico(await draw(page, path.join(dir, 'windows'), name, ICO_SIZES)));
         count++;
       }
     }
