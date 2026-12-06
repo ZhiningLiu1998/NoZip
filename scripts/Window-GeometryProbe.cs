@@ -418,6 +418,31 @@ public static class ClearWindowGeometryProbe
 
     public static void Activate(IntPtr window)
     {
+        var foreground = GetForegroundWindow();
+        if (foreground != window)
+        {
+            var name = new System.Text.StringBuilder(128);
+            GetClassName(foreground, name, name.Capacity);
+            if (name.ToString() == "MultitaskingViewFrame")
+            {
+                uint applicationId, foregroundId;
+                GetWindowThreadProcessId(window, out applicationId);
+                GetWindowThreadProcessId(foreground, out foregroundId);
+                using (var application = Process.GetProcessById((int)applicationId))
+                using (var shell = Process.GetProcessById((int)foregroundId))
+                {
+                    if (!String.Equals(shell.ProcessName, "explorer", StringComparison.OrdinalIgnoreCase) ||
+                        shell.SessionId != application.SessionId)
+                        throw new InvalidOperationException("Unexpected Snap Assist owner: " + shell.ProcessName + ".");
+                }
+                // Snap Assist can retain focus after Win+Left/Right, including after a failed check.
+                if (GetForegroundWindow() == foreground)
+                {
+                    try { Key(0x1b, false); }
+                    finally { Key(0x1b, true); }
+                }
+            }
+        }
         SetForegroundWindow(window);
         var timer = Stopwatch.StartNew();
         while (GetForegroundWindow() != window && timer.ElapsedMilliseconds < 3000)

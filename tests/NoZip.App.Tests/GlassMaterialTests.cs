@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using No.Appearance;
 using Xunit;
 
@@ -12,6 +13,81 @@ namespace NoZip.App.Tests;
 
 public sealed class GlassMaterialTests
 {
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ProgressTrackRemainsVisibleOverBrightAndDarkDesktops(bool dark, bool liquid)
+    {
+        using var fixture = new ArchiveFixture();
+        var policy = new Policy();
+        var window = new MainWindow(new TestArchiveService(), backdropPolicy: policy);
+        try
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            window.Show();
+            await window.OpenArchiveAsync(fixture.ArchivePath);
+            var bar = window.FindControl<ProgressBar>("OperationProgress")!;
+            bar.IsVisible = true;
+            bar.IsIndeterminate = false;
+            bar.Maximum = 100;
+            bar.Value = 40;
+            window.Backdrop.Style = liquid ? GlassStyle.Liquid : GlassStyle.Frosted;
+            window.Backdrop.SetIntensity(0, save: false);
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Color TrackColor() => Assert.IsAssignableFrom<ISolidColorBrush>(
+                Assert.Single(bar.GetVisualChildren().OfType<Border>()).Background).Color;
+            var original = TrackColor();
+            var indicator = Assert.Single(bar.GetVisualDescendants().OfType<Border>(),
+                control => control.Name == "PART_Indicator");
+            var originalMarker = indicator.BorderThickness;
+            foreach (var strength in new[] { 50, 100 })
+            {
+                window.Backdrop.SetIntensity(strength, save: false);
+                var callback = typeof(TopLevel).GetMethod("HandleTransparencyLevelChanged",
+                    BindingFlags.Instance | BindingFlags.NonPublic)!;
+                callback.Invoke(window, [WindowTransparencyLevel.AcrylicBlur]);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.True(window.Backdrop.IsActive);
+                Assert.True(bar.IsEffectivelyVisible);
+                Assert.True(bar.Bounds.Width > 0);
+                Assert.InRange(indicator.Bounds.Width, 1, bar.Bounds.Width - 1);
+                Assert.True(indicator.BorderThickness.Right >= 1,
+                    "A position boundary should separate the similar fill and track tones.");
+                var marker = Assert.IsAssignableFrom<ISolidColorBrush>(indicator.BorderBrush).Color;
+                var fill = Assert.IsAssignableFrom<ISolidColorBrush>(indicator.Background).Color;
+                var footer = window.FindControl<Border>("Footer")!;
+                var layers = footer.Background is IGradientBrush gradient
+                    ? gradient.GradientStops.Select(stop => stop.Color).ToArray()
+                    : [Assert.IsAssignableFrom<ISolidColorBrush>(footer.Background).Color];
+                foreach (var desktop in new[] { Colors.Black, Colors.White })
+                    foreach (var layer in layers)
+                    {
+                        var background = Over(layer, desktop);
+                        var track = Over(TrackColor(), background);
+                        Legible(track, background, 3, "progress track");
+                        Legible(Over(marker, track), track, 3, "position boundary against track");
+                        var completed = Over(fill, track);
+                        Legible(Over(marker, completed), completed, 3, "position boundary against fill");
+                    }
+            }
+            policy.Availability = BackdropAvailability.TransparencyOff;
+            window.Backdrop.Refresh();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(window.Backdrop.IsActive);
+            Assert.Equal(original, TrackColor());
+            Assert.Equal(originalMarker, indicator.BorderThickness);
+        }
+        finally
+        {
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]

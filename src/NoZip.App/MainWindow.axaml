@@ -426,6 +426,16 @@
       <Setter Property="Grid.ColumnSpan" Value="3" />
       <Setter Property="Margin" Value="0,8,0,0" />
     </Style>
+    <!-- Glass: the progress track darkens or lightens the layer under it (GlassTrackBrush, on the bar), so it stays clear
+         over a light or a dark desktop. The track is then close in tone to the fill, so a cut in the chrome's own colour
+         ends the fill. -->
+    <Style Selector=":is(Window).glass ProgressBar#OperationProgress">
+      <Setter Property="Background" Value="{DynamicResource GlassTrackBrush}" />
+    </Style>
+    <Style Selector=":is(Window).glass ProgressBar#OperationProgress /template/ Border#PART_Indicator">
+      <Setter Property="BorderThickness" Value="0,0,2,0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBaseBrush}" />
+    </Style>
     <Style Selector="StackPanel.footerActions">
       <Setter Property="Grid.Row" Value="2" />
       <Setter Property="Grid.Column" Value="3" />
@@ -1057,7 +1067,20 @@
                        Theme="{StaticResource TrackProgressTheme}"
                        VerticalAlignment="Center" IsVisible="False"
                        AutomationProperties.AutomationId="OperationProgress"
-                       AutomationProperties.Name="Progress" />
+                       AutomationProperties.Name="Progress">
+            <ProgressBar.Resources>
+              <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                  <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="GlassTrackBrush" Color="#8C000000" />
+                  </ResourceDictionary>
+                  <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="GlassTrackBrush" Color="#8CFFFFFF" />
+                  </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+              </ResourceDictionary>
+            </ProgressBar.Resources>
+          </ProgressBar>
           <Button Name="CancelButton" Grid.Column="2" Classes="push" Content="Cancel" Margin="12,0,0,0"
                   IsVisible="False"
                   AutomationProperties.AutomationId="CancelButton"
