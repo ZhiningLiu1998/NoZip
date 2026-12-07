@@ -16,7 +16,6 @@
           <SolidColorBrush x:Key="SurfaceListBrush" Color="#F2F2F2" />
           <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="SeparatorBrush" Color="#14000000" />
-          <SolidColorBrush x:Key="StrongLineBrush" Color="#AAAAAA" />
           <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1C1C1E" />
           <SolidColorBrush x:Key="TextSecondaryBrush" Color="#6C6C70" />
           <SolidColorBrush x:Key="TextTertiaryBrush" Color="#9B9BA0" />
@@ -24,6 +23,11 @@
           <SolidColorBrush x:Key="FillHoverBrush" Color="#0F1C1C1E" />
           <SolidColorBrush x:Key="FillPressedBrush" Color="#E2E2E2" />
           <SolidColorBrush x:Key="FillSelectedBrush" Color="#141C1C1E" />
+          <!-- Text buttons and fields: one opaque fill without an outline, which shows on every surface and over the
+               glass whatever the desktop, so their text keeps its contrast. -->
+          <SolidColorBrush x:Key="ControlFillBrush" Color="#DADADD" />
+          <SolidColorBrush x:Key="ControlFillHoverBrush" Color="#D0D0D3" />
+          <SolidColorBrush x:Key="ControlFillPressedBrush" Color="#E2E2E5" />
           <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource BrandSelectionLight}" />
           <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource BrandAccentLight}" />
           <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
@@ -47,11 +51,7 @@
             <GradientStop Offset="0.615" Color="#9FF9F9FB" />
             <GradientStop Offset="1" Color="#4DF9F9FB" />
           </LinearGradientBrush>
-          <!-- Liquid glass: the light edge of a floating pane, brighter at the top, and the line just outside it. -->
-          <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-            <GradientStop Offset="0" Color="#FFFFFFFF" />
-            <GradientStop Offset="1" Color="#47FFFFFF" />
-          </LinearGradientBrush>
+          <!-- Liquid glass: the one line just outside a floating pane. -->
           <SolidColorBrush x:Key="GlassEdgeBrush" Color="#29000000" />
           <SolidColorBrush x:Key="SegmentSelectedBrush" Color="#FFFFFF" />
           <StaticResource x:Key="SliderTrackFill" ResourceKey="TrackBrush" />
@@ -87,7 +87,6 @@
           <SolidColorBrush x:Key="SurfaceListBrush" Color="#1E1E1E" />
           <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#262628" />
           <SolidColorBrush x:Key="SeparatorBrush" Color="#18FFFFFF" />
-          <SolidColorBrush x:Key="StrongLineBrush" Color="#646464" />
           <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F2F7" />
           <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A1A1A6" />
           <SolidColorBrush x:Key="TextTertiaryBrush" Color="#76767B" />
@@ -95,6 +94,9 @@
           <SolidColorBrush x:Key="FillHoverBrush" Color="#0FF2F2F7" />
           <SolidColorBrush x:Key="FillPressedBrush" Color="#3C3C3C" />
           <SolidColorBrush x:Key="FillSelectedBrush" Color="#1AF2F2F7" />
+          <SolidColorBrush x:Key="ControlFillBrush" Color="#333335" />
+          <SolidColorBrush x:Key="ControlFillHoverBrush" Color="#3D3D3F" />
+          <SolidColorBrush x:Key="ControlFillPressedBrush" Color="#2B2B2D" />
           <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource BrandSelectionDark}" />
           <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource BrandAccentDark}" />
           <SolidColorBrush x:Key="OnAccentBrush" Color="#141414" />
@@ -113,10 +115,6 @@
             <GradientStop Offset="0" Color="#A3000000" />
             <GradientStop Offset="0.615" Color="#A3000000" />
             <GradientStop Offset="1" Color="#4D000000" />
-          </LinearGradientBrush>
-          <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-            <GradientStop Offset="0" Color="#4DFFFFFF" />
-            <GradientStop Offset="1" Color="#0FFFFFFF" />
           </LinearGradientBrush>
           <SolidColorBrush x:Key="GlassEdgeBrush" Color="#59000000" />
           <SolidColorBrush x:Key="SegmentSelectedBrush" Color="#48484A" />
@@ -163,8 +161,8 @@
       <x:Double x:Key="BrandRowHeight">38</x:Double>
       <StaticResource x:Key="ControlContentThemeFontSize" ResourceKey="BodyFontSize" />
 
-      <!-- Shape: 7 for controls, 6 for list and menu items (inside a 10 overlay with a 4 inset), 5 for compact
-           controls, 12 for the 40 px icon swatches. -->
+      <!-- Shape: 10 for menus, flyouts, cards and the liquid panes; 7 for controls; 6 for list and menu items (4 inside
+           a 10 shape, so the corners stay concentric); 5 for compact controls; 12 for the 40 px icon swatches only. -->
       <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
       <CornerRadius x:Key="ItemCornerRadius">6</CornerRadius>
       <CornerRadius x:Key="CompactCornerRadius">5</CornerRadius>
@@ -296,12 +294,13 @@
                 AdornerLayer.IsClipEnabled="False" />
       </FocusAdornerTemplate>
 
-      <!-- A settings row with a switch, at least 36 tall: the whole row toggles; the 38 × 22 track is accent when on. -->
+      <!-- A settings row with a switch, at least 36 tall: the whole row toggles; the 38 × 22 track is accent when on and
+           ends 8 inside the row, as the other rows' content. -->
       <ControlTheme x:Key="NoSwitchRow" TargetType="ToggleButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="MinHeight" Value="36" />
-        <Setter Property="Padding" Value="8,0,5,0" />
+        <Setter Property="Padding" Value="8,0" />
         <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -382,8 +381,8 @@
       </ControlTheme>
 
       <!-- One choice of a segmented control: 26 tall, at least 64 wide, radius 5 inside its 2 px inset track
-           (Border.segments, radius 7); the chosen one is raised on SegmentSelectedBrush with a hairline. Choices of
-           one control share a GroupName. -->
+           (Border.segments, radius 7); the chosen one is raised on SegmentSelectedBrush. Choices of one control share
+           a GroupName. -->
       <ControlTheme x:Key="NoSegment" TargetType="RadioButton">
         <Setter Property="MinWidth" Value="64" />
         <Setter Property="Height" Value="26" />
@@ -415,7 +414,6 @@
         </Style>
         <Style Selector="^:checked /template/ Border#PART_Segment">
           <Setter Property="Background" Value="{DynamicResource SegmentSelectedBrush}" />
-          <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
         </Style>
         <Style Selector="^:disabled">
           <Setter Property="Opacity" Value="0.4" />
@@ -533,9 +531,13 @@
     <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
   </Style>
 
-  <!-- One focus ring; it appears for keyboard focus only. Rows inside a flyout follow their radius 6. -->
-  <Style Selector="Button, ToggleButton, ListBoxItem, CheckBox, TextBox, Slider">
+  <!-- One focus ring; it appears for keyboard focus only. Rows inside a flyout follow their radius 6. A text field
+       has none: its own accent edge shows focus, however it was focused. -->
+  <Style Selector="Button, ToggleButton, ListBoxItem, CheckBox, Slider">
     <Setter Property="FocusAdorner" Value="{StaticResource FocusRing}" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
   </Style>
   <Style Selector=":is(Button).row">
     <Setter Property="FocusAdorner" Value="{StaticResource ItemFocusRing}" />
@@ -594,7 +596,7 @@
     <Setter Property="Opacity" Value="0.4" />
   </Style>
 
-  <!-- Push and primary buttons: 32 px. One primary button per view. -->
+  <!-- Push and primary buttons: 32 px, filled, without an outline. One primary button per view. -->
   <Style Selector="Button.push, Button.primary">
     <Setter Property="Height" Value="32" />
     <Setter Property="MinWidth" Value="80" />
@@ -604,24 +606,20 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.push">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.push:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource FillHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource StrongLineBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ControlFillHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.push:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource StrongLineBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ControlFillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.push:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.primary">
@@ -672,11 +670,12 @@
   <Style Selector="TextBlock.settingNote.critical">
     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
   </Style>
-  <!-- A settings row with a label and its control at the end, at least 36 tall and inset like the switch rows. A row
+  <!-- A settings row with a label and its control at the end, at least 36 tall. Like every row of the flyout, its
+       content starts and ends 8 inside the row: the label, and the control, reading or swatch box at the end. A row
        whose control a system setting disables dims as a whole. -->
   <Style Selector="Grid.settingRow">
     <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Margin" Value="8,0,4,0" />
+    <Setter Property="Margin" Value="8,0" />
   </Style>
   <Style Selector="Grid.settingRow > TextBlock">
     <Setter Property="VerticalAlignment" Value="Center" />
@@ -732,8 +731,8 @@
     <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <!-- Liquid glass: the ground around the floating panes, with a hairline at their edge; over the glass the line is
-       the darker edge that keeps a pane apart from a light desktop. Each app sets the ground's fill. -->
+  <!-- Liquid glass: the ground under the floating panes, in the content's own colour, and each pane's one line: a
+       hairline, or over the glass the darker edge that also shows against a light desktop. Each app sets the fill. -->
   <Style Selector="a|GlassField">
     <Setter Property="IsVisible" Value="False" />
   </Style>
@@ -746,7 +745,7 @@
   </Style>
   <!-- The row under a disclosure row: a label and its choices, as tall as 40 px swatches with 4 above and below. -->
   <Style Selector="Grid.choiceRow">
-    <Setter Property="Margin" Value="8,4,4,4" />
+    <Setter Property="Margin" Value="8,4" />
   </Style>
   <Style Selector="Grid.choiceRow > TextBlock">
     <Setter Property="VerticalAlignment" Value="Center" />

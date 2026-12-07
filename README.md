@@ -44,8 +44,8 @@ archive.
 - On Windows 11 with a hardware graphics adapter, the window can show a blurred view of the windows
   behind: most in the top row past the name, less in the toolbar and footer, and a little through the
   file list, so text stays readable over any desktop. In **Settings** (the gear at the right of the
-  toolbar), **Glass** is Frosted (the default) or Liquid, where the toolbar and footer float as rounded
-  panes with a light edge over clearer glass, and **Strength** runs from Off (0) to 100, the default. The
+  toolbar), **Glass** is Frosted (the default) or Liquid, where the toolbar, messages and footer float as
+  rounded panes over the list's surface, and **Strength** runs from Off (0) to 100, the default. The
   choices are remembered; an earlier choice to turn it off, or a saved strength, is kept. On Windows
   10, with only a software adapter (such as the Microsoft Basic Render Driver), or when the adapter
   cannot be read, the window stays solid; high contrast, transparency effects turned off, energy

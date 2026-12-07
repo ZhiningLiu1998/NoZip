@@ -139,20 +139,21 @@
   </Window.Resources>
 
   <Window.Styles>
-    <!-- Chrome: the brand row, the toolbar and the footer, parted from the list by their fill alone. Secondary
-         text and glyphs on them use the chrome secondary tone. -->
+    <!-- Chrome: the brand row, the toolbar and the footer, parted from the list by their fill alone. Their content sits on
+         the 16 px window edge (12 in compact windows), and 8 from the list; the footer keeps the edge below its last
+         row too. Secondary text and glyphs on them use the chrome secondary tone. -->
     <Style Selector="Border.chrome">
       <Setter Property="Background" Value="{DynamicResource SurfaceBaseBrush}" />
       <Setter Property="Padding" Value="16,8" />
     </Style>
     <Style Selector="Border.footer">
-      <Setter Property="Padding" Value="16,12" />
+      <Setter Property="Padding" Value="16,8,16,16" />
     </Style>
     <Style Selector="Grid.compact Border.chrome">
       <Setter Property="Padding" Value="12,8" />
     </Style>
     <Style Selector="Grid.compact Border.footer">
-      <Setter Property="Padding" Value="12,12" />
+      <Setter Property="Padding" Value="12,8,12,12" />
     </Style>
     <!-- The brand row: chrome at its own height, inset like the toolbar. -->
     <Style Selector="Border.brand">
@@ -167,41 +168,36 @@
     <Style Selector=":is(Window).glass Border.chrome">
       <Setter Property="Background" Value="{DynamicResource GlassBaseBrush}" />
     </Style>
-    <!-- Liquid glass: the toolbar and the footer float as rounded panes over the ground (LiquidField), solid without
-         the glass and its clearest layer with it; with the glass the panes take their own layer and a light edge. -->
+    <!-- Liquid glass: the window's ground is the list's own colour (LiquidField), and the toolbar, the status banner and
+         the footer float on it as panes, 8 from the window's edges, the list and each other (4 in compact windows),
+         with radius 10 and one line just outside (LiquidField draws it). Inside, 8: the content keeps the window edge
+         it has in the frosted style. The brand row stays flush on the ground; the list has no edge of its own. -->
     <Style Selector="a|GlassField#LiquidField">
       <Setter Property="Fill" Value="{DynamicResource SurfaceListBrush}" />
     </Style>
     <Style Selector=":is(Window).glass a|GlassField#LiquidField">
-      <Setter Property="Fill" Value="{DynamicResource GlassGroundBrush}" />
+      <Setter Property="Fill" Value="{DynamicResource GlassContentBrush}" />
     </Style>
     <Style Selector=":is(Window).liquid Border.chrome">
-      <Setter Property="Margin" Value="8,0,8,8" />
-      <!-- 8 from the window, the 1 px edge, then 7: the content keeps the 16 px window edge, under the brand icon. -->
-      <Setter Property="Padding" Value="7,6" />
-      <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Margin" Value="8" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
     </Style>
     <Style Selector=":is(Window).liquid Border.footer">
       <Setter Property="Margin" Value="8" />
-      <Setter Property="Padding" Value="7,10" />
+      <Setter Property="Padding" Value="8" />
     </Style>
-    <!-- Small windows keep the 12 px edge inside the same panes, 8, the edge and 3, as NoPlayer's narrow control bar,
-         and give the list the height a tighter inset saves. -->
     <Style Selector=":is(Window).liquid Grid.compact Border.chrome">
-      <Setter Property="Padding" Value="3,4" />
+      <Setter Property="Margin" Value="4" />
     </Style>
     <Style Selector=":is(Window).liquid.glass Border.chrome">
       <Setter Property="Background" Value="{DynamicResource GlassPaneBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource GlassRimBrush}" />
     </Style>
     <Style Selector=":is(Window).liquid Border.brand">
       <Setter Property="Background" Value="{DynamicResource SurfaceListBrush}" />
       <Setter Property="Margin" Value="0" />
       <Setter Property="Padding" Value="16,0" />
       <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector=":is(Window).liquid Grid.compact Border.brand">
       <Setter Property="Padding" Value="12,0" />
@@ -261,6 +257,16 @@
     </Style>
     <Style Selector="Grid.compact Grid.columns">
       <Setter Property="Margin" Value="12,0" />
+    </Style>
+    <!-- Liquid: the header's line ends where the panes do, and its labels stay on the window edge. -->
+    <Style Selector=":is(Window).liquid Border#ListHeader, :is(Window).liquid Border#SourceHeader">
+      <Setter Property="Margin" Value="8,0" />
+    </Style>
+    <Style Selector=":is(Window).liquid Grid.compact Border#ListHeader, :is(Window).liquid Grid.compact Border#SourceHeader">
+      <Setter Property="Margin" Value="4,0" />
+    </Style>
+    <Style Selector=":is(Window).liquid Grid.columns">
+      <Setter Property="Margin" Value="8,0" />
     </Style>
     <Style Selector="c|Icon.sort">
       <Setter Property="Width" Value="12" />
@@ -349,9 +355,6 @@
     </Style>
 
     <!-- Empty, drop and password states. -->
-    <Style Selector="Border.dropzone">
-      <Setter Property="Margin" Value="24" />
-    </Style>
     <Style Selector="TextBlock.title">
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="TextAlignment" Value="Center" />
@@ -363,14 +366,25 @@
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <!-- Status banner: one neutral row under the content, as in NoPlayer; the glyph carries the kind. -->
+    <!-- Status banner: one neutral row under the content, as in NoPlayer; the glyph carries the kind. Its glyph and the
+         dismiss glyph sit on the window edge. -->
     <Style Selector="Border#StatusBanner">
       <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
-      <Setter Property="Padding" Value="16,6,10,6" />
+      <Setter Property="Padding" Value="16,6,12,6" />
       <Setter Property="MinHeight" Value="44" />
     </Style>
     <Style Selector="Grid.compact Border#StatusBanner">
-      <Setter Property="Padding" Value="12,6,6,6" />
+      <Setter Property="Padding" Value="12,6,8,6" />
+    </Style>
+    <!-- Liquid: a pane. After the compact padding, which these replace (both selectors have a class, so the later wins). -->
+    <Style Selector=":is(Window).liquid Border#StatusBanner">
+      <Setter Property="Margin" Value="8,8,8,0" />
+      <Setter Property="Padding" Value="8,6,4,6" />
+      <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
+    </Style>
+    <Style Selector=":is(Window).liquid Grid.compact Border#StatusBanner">
+      <Setter Property="Margin" Value="4,4,4,0" />
+      <Setter Property="Padding" Value="8,6,4,6" />
     </Style>
     <Style Selector="c|Icon#StatusIcon">
       <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
@@ -382,15 +396,22 @@
       <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
     </Style>
 
+    <!-- In-window dialogs: one edge, the hairline, over the scrim; 24 inside, as a dialog window. -->
     <Style Selector="Border#PasswordPanel, Border#ReplacePanel">
       <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
-      <Setter Property="Padding" Value="20" />
+      <Setter Property="Padding" Value="24" />
       <Setter Property="Width" Value="400" />
       <Setter Property="Margin" Value="16" />
-      <Setter Property="BoxShadow" Value="0 3 16 0 #2E000000" />
+    </Style>
+    <!-- A drop: the content tinted inside the list's edge, with no outline. -->
+    <Style Selector="Border#DropOverlay">
+      <Setter Property="Background" Value="{DynamicResource SurfaceListBrush}" />
+    </Style>
+    <Style Selector=":is(Window).glass Border#DropOverlay">
+      <Setter Property="Background" Value="{DynamicResource GlassContentBrush}" />
     </Style>
     <Style Selector="TextBlock#PasswordError">
       <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
@@ -594,8 +615,8 @@
   </Window.Styles>
 
   <Grid Name="Root" RowDefinitions="Auto,Auto,*,Auto,Auto">
-    <!-- Liquid glass only: the ground under everything, open where the toolbar and the footer float and where the brand
-         row and the list draw their own layers. -->
+    <!-- Liquid glass only: the ground under everything, open where the toolbar, the banner and the footer float and where
+         the brand row and the list draw their own layers. -->
     <a:GlassField Name="LiquidField" Grid.RowSpan="5" />
     <!-- The brand on a line of its own under the title bar, on the toolbar's chrome; it moves the window. -->
     <Border Name="BrandRow" Classes="chrome brand" PointerPressed="OnBrandPointerPressed">
@@ -605,7 +626,7 @@
       </StackPanel>
     </Border>
 
-    <Border Grid.Row="1" Classes="chrome">
+    <Border Name="Toolbar" Grid.Row="1" Classes="chrome">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
         <!-- Open, then New archive; a new archive shows Add files and Add folder in its place. -->
         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -696,7 +717,8 @@
                     Data="{StaticResource IconSearch}" Width="16" Height="16" DesignSize="16" Margin="10,0,0,0" />
           </TextBox.InnerLeftContent>
         </TextBox>
-        <Button Name="SettingsButton" Grid.Column="4" Classes="icon" Margin="8,0,0,0"
+        <!-- Its glyph, not its hover shape, ends on the window edge. -->
+        <Button Name="SettingsButton" Grid.Column="4" Classes="icon" Margin="8,0,-6,0"
                 AutomationProperties.AutomationId="SettingsButton"
                 AutomationProperties.Name="Settings" ToolTip.Tip="Settings">
           <Panel>
@@ -879,17 +901,12 @@
         </ListBox.ItemTemplate>
       </ListBox>
 
-      <Rectangle Name="DropZone" Grid.Row="1" Margin="24" RadiusX="10" RadiusY="10" IsVisible="False"
-                 IsHitTestVisible="False" Stroke="{DynamicResource DropZoneBrush}" StrokeThickness="1.5"
-                 StrokeDashArray="5,4" />
       <TextBlock Name="EmptyStateText" Grid.Row="1" MaxWidth="360" Margin="24"
                  HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
 
-      <Border Name="DropOverlay" Grid.RowSpan="2" IsVisible="False" IsHitTestVisible="False"
-              Background="{DynamicResource SurfaceListBrush}">
-        <Panel Margin="12">
-          <Rectangle RadiusX="10" RadiusY="10" Fill="{DynamicResource SelectionBrush}" Stroke="{DynamicResource AccentBrush}"
-                     StrokeThickness="2" StrokeDashArray="4,3" />
+      <Border Name="DropOverlay" Grid.RowSpan="2" IsVisible="False" IsHitTestVisible="False">
+        <Panel Margin="8">
+          <Rectangle RadiusX="10" RadiusY="10" Fill="{DynamicResource SelectionBrush}" />
           <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
             <c:Icon Data="{StaticResource IconDropIn}" Width="40" Height="40" Margin="0,0,0,6"
                     HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
@@ -905,19 +922,19 @@
               AutomationProperties.AutomationId="PasswordPanel"
               AutomationProperties.Name="Password">
         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-          <c:Icon Grid.RowSpan="2" Data="{StaticResource IconLock}" Margin="0,0,14,0"
+          <c:Icon Grid.RowSpan="2" Data="{StaticResource IconLock}" Margin="0,0,10,0"
                   VerticalAlignment="Top" Foreground="{DynamicResource TextSecondaryBrush}" />
           <TextBlock Name="PasswordTitle" Grid.Column="1" FontWeight="SemiBold"
                      TextTrimming="CharacterEllipsis" />
           <TextBlock Name="PasswordHint" Grid.Row="1" Grid.Column="1" Margin="0,2,0,0" TextWrapping="Wrap"
                      Foreground="{DynamicResource TextSecondaryBrush}" />
-          <TextBox Name="PasswordBox" Grid.Row="2" Grid.Column="1" Margin="0,14,0,0"
+          <TextBox Name="PasswordBox" Grid.Row="2" Grid.Column="1" Margin="0,16,0,0"
                    Classes="field revealPasswordButton" PasswordChar="•" Watermark="Password"
                    AutomationProperties.AutomationId="PasswordBox"
                    AutomationProperties.Name="Archive password" />
           <TextBlock Name="PasswordError" Grid.Row="3" Grid.Column="1" Margin="0,8,0,0" IsVisible="False"
                      AutomationProperties.LiveSetting="Assertive" />
-          <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,16,0,0" Orientation="Horizontal" Spacing="8"
+          <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,24,0,0" Orientation="Horizontal" Spacing="8"
                       HorizontalAlignment="Right">
             <Button Name="PasswordCancelButton" Classes="push" Content="Cancel"
                     AutomationProperties.AutomationId="PasswordCancelButton"
@@ -935,12 +952,12 @@
               AutomationProperties.AutomationId="ReplacePanel"
               AutomationProperties.Name="Replace file">
         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
-          <c:Icon Grid.RowSpan="2" Data="{StaticResource IconInfo}" Margin="0,0,14,0"
+          <c:Icon Grid.RowSpan="2" Data="{StaticResource IconInfo}" Margin="0,0,10,0"
                   VerticalAlignment="Top" Foreground="{DynamicResource TextSecondaryBrush}" />
           <TextBlock Name="ReplaceTitle" Grid.Column="1" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
           <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,2,0,0" TextWrapping="Wrap"
                      Foreground="{DynamicResource TextSecondaryBrush}" Text="Replace it with the new archive?" />
-          <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,16,0,0" Orientation="Horizontal" Spacing="8"
+          <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,24,0,0" Orientation="Horizontal" Spacing="8"
                       HorizontalAlignment="Right">
             <Button Name="ReplaceCancelButton" Classes="push" Content="Cancel"
                     AutomationProperties.AutomationId="ReplaceCancelButton"

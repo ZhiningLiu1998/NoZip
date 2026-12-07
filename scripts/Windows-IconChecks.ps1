@@ -14,11 +14,11 @@ public static class NoIconValidation {
     [DllImport("user32.dll", EntryPoint="SendMessageTimeoutW", SetLastError=true)]
     private static extern IntPtr SendMessageTimeout(
         IntPtr window, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
-    public static IntPtr WindowIcon(IntPtr window) {
+    public static IntPtr WindowIcon(IntPtr window, int kind) {
         IntPtr icon;
-        if(SendMessageTimeout(window,0x007f,new IntPtr(1),IntPtr.Zero,2,3000,out icon)==IntPtr.Zero ||
+        if(SendMessageTimeout(window,0x007f,new IntPtr(kind),IntPtr.Zero,2,3000,out icon)==IntPtr.Zero ||
             icon==IntPtr.Zero)
-            throw new InvalidOperationException("The native window did not provide its large icon.");
+            throw new InvalidOperationException("The native window did not provide its " + (kind == 0 ? "small" : "large") + " icon.");
         return icon;
     }
 }
@@ -30,7 +30,8 @@ public static class NoIconValidation {
     $windowHandle=[IntPtr]$AutomationRoot.Current.NativeWindowHandle
     $rows=[Collections.Generic.List[object]]::new()
     $readIcon={
-        $handle=[NoIconValidation]::WindowIcon($windowHandle)
+        param([int]$Kind = 1)
+        $handle=[NoIconValidation]::WindowIcon($windowHandle, $Kind)
         $icon=[Drawing.Icon]::FromHandle($handle)
         $bitmap=$icon.ToBitmap()
         $stream=[IO.MemoryStream]::new()
@@ -40,6 +41,8 @@ public static class NoIconValidation {
             $bytes=$stream.ToArray()
             [pscustomobject]@{
                 bytes=$bytes
+                width=$bitmap.Width
+                height=$bitmap.Height
                 sha256=([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-','').ToLowerInvariant()
             }
         } finally {
@@ -70,6 +73,7 @@ public static class NoIconValidation {
             $selection=$choice.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
             $wasSelected=$selection.Current.IsSelected
             $before=& $readIcon
+            $beforeSmall=& $readIcon 0
             $selection.Select()
             $timer.Restart()
             do {
@@ -78,23 +82,35 @@ public static class NoIconValidation {
                 } else {$null}
                 $savedStyle=if ($null -ne $saved -and $saved.PSObject.Properties['iconStyle']) {$saved.iconStyle} else {'simple'}
                 $native=& $readIcon
-                if ($savedStyle -eq $key -and ($wasSelected -or $native.sha256 -ne $before.sha256)) {break}
+                $small=& $readIcon 0
+                if ($savedStyle -eq $key -and ($wasSelected -or
+                    ($native.sha256 -ne $before.sha256 -and $small.sha256 -ne $beforeSmall.sha256))) {break}
                 Start-Sleep -Milliseconds 50
             } while ($timer.Elapsed.TotalSeconds -lt 5)
-            if ($savedStyle -ne $key -or (!$wasSelected -and $native.sha256 -eq $before.sha256)) {
-                throw "Choosing $style did not persist and update the native window icon."
+            if ($savedStyle -ne $key -or (!$wasSelected -and
+                ($native.sha256 -eq $before.sha256 -or $small.sha256 -eq $beforeSmall.sha256))) {
+                throw "Choosing $style did not persist and update both native window icon sizes."
             }
             if (!$selection.Current.IsSelected) {throw "The $style icon choice is not selected in the accessibility tree."}
             $nativePath=Join-Path $EvidenceDirectory "$key-native-icon.png"
             [IO.File]::WriteAllBytes($nativePath,$native.bytes)
+            $smallPath=Join-Path $EvidenceDirectory "$key-native-small-icon.png"
+            [IO.File]::WriteAllBytes($smallPath,$small.bytes)
             # UI Automation and WM_GETICON update before the compositor presents the new swatch.
             Start-Sleep -Milliseconds 200
             & $CaptureWindow ("icon-"+$key) | Out-Null
-            $rows.Add([pscustomobject][ordered]@{style=$key;savedStyle=$savedStyle;nativeIconSha256=$native.sha256;nativeImage=$nativePath})
+            $rows.Add([pscustomobject][ordered]@{
+                style=$key;savedStyle=$savedStyle;nativeIconSha256=$native.sha256;nativeImage=$nativePath
+                nativeSmallIconSha256=$small.sha256;nativeSmallImage=$smallPath
+                nativeSmallWidth=$small.width;nativeSmallHeight=$small.height
+            })
         }
     } | Out-Null
     if (@($rows | Select-Object -ExpandProperty nativeIconSha256 -Unique).Count -ne 3) {
         throw 'The three icon styles did not produce three different native window icons.'
+    }
+    if (@($rows | Select-Object -ExpandProperty nativeSmallIconSha256 -Unique).Count -ne 3) {
+        throw 'The three icon styles did not update the small native window icon.'
     }
     $result=[ordered]@{passed=$true;app=$AppName;choices=$rows.ToArray()}
     $result | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $EvidenceDirectory 'icons.json') -Encoding UTF8

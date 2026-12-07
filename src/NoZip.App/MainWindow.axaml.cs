@@ -75,9 +75,9 @@ public partial class MainWindow : Window
         Backdrop = WindowBackdrop.Attach(this, "SurfaceListBrush", backdropSettings, backdropPolicy);
         Backdrop.BindControls(GlassFrostedChoice, GlassLiquidChoice, GlassStrengthSlider, GlassStrengthReading,
             FrostedGlassReason, GlassSaveError);
-        // Liquid glass: the toolbar and the footer are the panes; the brand row and the list draw their own layers.
-        LiquidField.Panes = Root.Children.OfType<Border>()
-            .Where(border => border.Classes.Contains("chrome") && !border.Classes.Contains("brand")).ToArray();
+        // Liquid glass: the toolbar, the status banner and the footer are the panes; the brand row and the list draw their
+        // own layers.
+        LiquidField.Panes = [Toolbar, StatusBanner, Footer];
         LiquidField.Openings = [BrandRow, ContentArea];
         _iconChoices = new()
         {
@@ -959,7 +959,6 @@ public partial class MainWindow : Window
             "This folder is empty";
         EmptyStateText.Text = empty;
         EmptyStateText.IsVisible = empty.Length > 0;
-        DropZone.IsVisible = !busy && !prompting && (drafting ? SourceList.ItemCount == 0 : !open);
     }
 
     private async Task PickArchiveAsync()

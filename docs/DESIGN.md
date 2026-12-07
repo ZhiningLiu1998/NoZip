@@ -23,7 +23,7 @@ nothing outside their own package.
 - The accent is the one theme value the apps do not share: each keeps its colours in
   `src/<App>.App/Styles/NoBrand.axaml`, which `NoFoundation.axaml` includes and reads (see "Color").
 - Values only one app needs stay in that app, named for their role (for example NoPlayer's
-  `SurfaceContentBrush`, NoZip's `FieldBrush`, `DropZoneBrush`, `ScrimBrush`).
+  `SurfaceContentBrush` and NoZip's `ScrimBrush`).
 - The glass window backdrop is `src/<App>.App/Appearance/WindowBackdrop.cs` (namespace
   `No.Appearance`), with `Appearance/GlassField.cs` for the liquid style's ground, also identical in both
   repositories; see "Window backdrop". So is `Appearance/AppSettings.cs`, the settings file the glass
@@ -46,8 +46,7 @@ nothing outside their own package.
 | `SurfaceBaseBrush` | `#E8E8EA` | `#171717` | Chrome: toolbar, footer, control bar, playlist; dialogs |
 | `SurfaceListBrush` | `#F2F2F2` | `#1E1E1E` | Content: the file list |
 | `SurfaceElevatedBrush` | `#FFFFFF` | `#262628` | Menus, flyouts, tooltips, cards, banners |
-| `SeparatorBrush` | `#14000000` | `#18FFFFFF` | 1 px hairlines; outline of menus, flyouts, cards, keycaps, the drawn window frame, push buttons and fields |
-| `StrongLineBrush` | `#AAAAAA` | `#646464` | Outline of a push button or field under the pointer |
+| `SeparatorBrush` | `#14000000` | `#18FFFFFF` | 1 px hairlines: the one edge of menus, flyouts, tooltips, in-window cards and liquid panes; the drawn window frame; NoZip's column header line |
 | `TextPrimaryBrush` | `#1C1C1E` | `#F2F2F7` | Text and glyphs |
 | `TextSecondaryBrush` | `#6C6C70` | `#A1A1A6` | Captions, counts and glyphs on content, cards and flyouts |
 | `ChromeSecondaryBrush` | `#4A4A4E` | `#AEAEB3` | Secondary text and glyphs on chrome, glass or not; icon buttons at rest; field placeholders |
@@ -55,6 +54,7 @@ nothing outside their own package.
 | `FillHoverBrush` | `#0F1C1C1E` | `#0FF2F2F7` | Hover, 6 % of the text colour |
 | `FillPressedBrush` | `#E2E2E2` | `#3C3C3C` | Pressed |
 | `FillSelectedBrush` | `#141C1C1E` | `#1AF2F2F7` | Toggled icon buttons, keycaps |
+| `ControlFillBrush`, `ControlFillHoverBrush`, `ControlFillPressedBrush` | `#DADADD`, `#D0D0D3`, `#E2E2E5` | `#333335`, `#3D3D3F`, `#2B2B2D` | Push buttons, choice buttons and fields: one opaque fill, no outline |
 | `SelectionBrush` | NoPlayer `#C4BED4`, NoZip `#CFBEA5` | NoPlayer `#504C60`, NoZip `#5B4C3B` | Selected rows, drop target (the accent mixed into the base, 32 % and 34 %) |
 | `AccentBrush` | NoPlayer `#615193`, NoZip `#845002` | NoPlayer `#B0A4DF`, NoZip `#D2A473` | The one accent: primary button, switches that are on, slider and progress fills, focus ring, text actions, checkmarks, toggled glyphs, folders, the current item |
 | `OnAccentBrush` | `#FFFFFF` | `#141414` | Text and thumbs on the accent |
@@ -69,7 +69,10 @@ replaced (`#4A6076` / `#9AB0C4`, L 0.48 and 0.75; chroma 0.105 and 0.085), so th
 hue and every contrast stays as it was. Contrast, as in NoTools: text on the selection 9.45 light and
 7.40 dark in NoPlayer, 9.37 and 7.40 in NoZip; the accent with its foreground 6.76 and 8.09 in NoPlayer,
 6.71 and 8.16 in NoZip; secondary text on content 4.67 and 6.48. The primary button is 88 % opaque under
-the pointer.
+the pointer. The control fill stands at least 1.14:1 (light) and 1.19:1 (dark) from the opaque surfaces;
+over the glass it can match the layer at some strength and desktop, and a button is then known by its
+text, as a transparent one is. Text on the fill, at rest, under the pointer or pressed, keeps at least
+9.7:1, and the chrome secondary tone of placeholders and chevrons 4.9:1.
 
 ## Type
 
@@ -88,19 +91,28 @@ the pointer.
 
 ## Spacing, shape and size
 
-- Spacing on a 4 px grid (4, 8, 12, 16, 24, 32); window edges 16 px, 12 px in small windows. A few
-  insets are set so text lines up with a glyph edge, such as 10 px between a 20 px icon and its text.
+- Spacing on a 4 px grid (4, 8, 12, 16, 24, 32). A main window's content edge is 16 px from the
+  window's edge, 12 px in small windows. The first and last visible marks of every band and row lie on
+  it: a filled control by its fill, a transparent one by its glyph or text, with the hover shape
+  reaching past (6 px for icon buttons, 4 px for small ones, 8 px for rows). Dialogs are 24 px inside on
+  every side, with 16 px between blocks and 24 px above the buttons at the end. A few insets are set
+  so text lines up with a glyph edge, such as 10 px between a 20 px icon and its text.
 - No visible right angle: every shape that stands on its own is rounded. `ControlCornerRadius` 7
   for buttons, fields, header cells and tooltips; `OverlayCornerRadius` 10 for menus,
-  flyouts, dialogs, cards and drop zones, with a 4 px inset and `ItemCornerRadius` 6 for the items
-  inside, so the corners stay concentric; `ItemCornerRadius` 6 also for list rows: NoPlayer's
-  playlist and NoZip's file list; `SwatchCornerRadius` 12 for the 40 px icon swatches and the floating panes of the liquid
-  glass; `CompactCornerRadius` 5 for the small buttons inside fields and the choices of a segmented control, whose track has 7;
+  flyouts, in-window dialog cards, the liquid glass's panes and the drop tint, with a 4 px inset and
+  `ItemCornerRadius` 6 for the items inside, so the corners stay concentric; `ItemCornerRadius` 6 also
+  for list rows: NoPlayer's playlist and NoZip's file list; `SwatchCornerRadius` 12 for the 40 px icon
+  swatches only; `CompactCornerRadius` 5 for the small buttons inside fields and the choices of a segmented control, whose track has 7;
   4 for keycaps and check boxes; half the thickness (a pill) for switch, slider and progress tracks and
   scroll bar thumbs and tracks; 8 for the window outline on Windows. NoPlayer's play, previous and
   next buttons are round.
 - No lines between areas: chrome, content and banners meet flush and are told apart by their fill.
   Hairlines stay inside an area, such as under NoZip's column header and between menu groups.
+- One edge per shape, and none on a control at rest. A menu, flyout, tooltip, in-window card or liquid
+  pane has its fill and one hairline, without a shadow inside the window. Push buttons and fields are
+  their fill; the other lines are a focused field's accent edge, the keyboard focus ring, separators
+  and an unchecked check box. Nothing is framed twice: no card inside a card and no plate under a
+  preview.
 - Straight on purpose: seams between flush full-width or full-height bands (title bar, brand row,
   toolbar, control bar, banners, list area, playlist) and their T-junctions; the media picture,
   which is never cropped; rows cut by a scroll edge; system-owned UI such as file pickers and native
@@ -136,8 +148,8 @@ the pointer.
   draws keeps its drag area and window buttons, and in NoPlayer the open file's name alone, so
   the app name is not shown twice; a native title bar (Windows 11, macOS) keeps the system's
   window title, a platform difference. `Window.Title` and `Icon` still name the window to the
-  system. NoPlayer's icon shares the outer glyph edge of its banners and control bar (22 px, 16
-  in narrow windows); NoZip's lines up with its toolbar (16 px, 12 in compact windows).
+  system. In both apps the icon lies on the content edge, as the outer glyphs of the banners and
+  NoPlayer's control bar and the first button of NoZip's toolbar: 16 px, 12 in small windows.
 
 ## App icons
 
@@ -154,8 +166,12 @@ hue at OKLCH lightness 0.56, so it keeps an outline on light backgrounds; above 
 brand's edge and highlight and casts no shadow. Dot's black dots and Pixel's white lines lie on the
 glyph's own white or black body, its outline grown by a pixel at 16 px, so each reads on light and
 dark backgrounds. Up to 48 px each frame is fitted to its pixel grid, and Simple is drawn from
-`windows/<app>-simple-small.svg`, without edge and highlight; Dot's dots join into one-pixel lines
-below a 3 px pitch, fill the cells between them and are whole-pixel squares up to 2 px. Windows takes
+`windows/<app>-simple-small.svg`, without edge and highlight. The Windows sources choose the fitting
+with `data-fit`: `edges` (Simple) keeps the outer edges symmetric, a ring or margin along them equally
+wide and a pill's two round ends alike; `pixels` (Dot, Pixel) also draws without anti-aliasing, so each
+pixel has one colour and mirrored shapes match pixel for pixel, joins the dots into one-pixel lines,
+fills the cells between them, keeps the handle's three dots (`data-join="none"`) whole-pixel squares a
+pixel clear of the others and, with `data-outline`, the glyph's outline whole. Windows takes
 an exact size first and otherwise scales the next larger one down, so 30 and 36 are the taskbar at
 125 and 150 %. The window takes the ICO, so Windows picks the frame for the title bar, Alt+Tab and the
 taskbar. The brand row
@@ -179,11 +195,11 @@ already has a glyph reuses it.
 
 | State | Look |
 | --- | --- |
-| Hover, pressed | `FillHoverBrush`, `FillPressedBrush`; push buttons and fields also take `StrongLineBrush` |
+| Hover, pressed | `FillHoverBrush`, `FillPressedBrush`; push buttons `ControlFillHoverBrush`, `ControlFillPressedBrush`; a field keeps its fill |
 | Selected row | `SelectionBrush`, also under the pointer; hover never covers the selection |
 | Toggled icon button | `FillSelectedBrush`, glyph in `AccentBrush` |
 | Switch | Track `TrackBrush` with a `ThumbBrush` thumb; on: `AccentBrush` track, `OnAccentBrush` thumb |
-| Segmented control | Track `FillSelectedBrush`; the chosen choice on `SegmentSelectedBrush` with a `SeparatorBrush` hairline |
+| Segmented control | Track `FillSelectedBrush`; the chosen choice on `SegmentSelectedBrush` |
 | Slider | 4 px `TrackBrush` pill with the value in `AccentBrush`; 12 px thumb, `AccentBrush` in light, `ThumbBrush` in dark |
 | Disabled | The resting look at 40 % opacity; a label beside a disabled field dims with it |
 | Primary button | `AccentBrush` with `OnAccentBrush` text |
@@ -197,15 +213,15 @@ Shared classes: `Button.icon` and `ToggleButton.icon` (with `Button.icon.small`)
 
 `FocusRing` is a 2 px `AccentBrush` ring 1 px outside the control with radius + 3 (10 for the
 7 px controls; `ItemFocusRing`, 9, for the rows of a flyout, which carry the `row` class), not
-clipped by the parent. It is set for `Button`, `ToggleButton`, `ListBoxItem`, `CheckBox`, `TextBox`
-and `Slider`, and Avalonia shows it only after keyboard navigation, never after a click. A row whose
+clipped by the parent. It is set for `Button`, `ToggleButton`, `ListBoxItem`, `CheckBox` and
+`Slider`, and Avalonia shows it only after keyboard navigation, never after a click. A row whose
 highlight is inset makes the highlight its own bounds, so the ring follows it. NoPlayer's round
-transport buttons use the same ring with radius 21 and 25. A focused field shows its accent outline
-however it was focused, since that is where typing goes.
+transport buttons use the same ring with radius 21 and 25. A text field has no ring: its 1 px accent
+edge shows focus however it was focused, since that is where typing goes.
 
 ## Feedback
 
-A banner is one row on `SurfaceElevatedBrush`, flush with its neighbours: a 20 px status glyph, the
+A banner is one row on `SurfaceElevatedBrush`, flush with its neighbours (a pane in the liquid style): a 20 px status glyph, the
 message (14 px, wraps), an optional text action (`Button.link`) and a dismiss button
 (`Button.icon.small` with `IconClose`). The glyph carries the kind; the background is the same for all.
 
@@ -215,8 +231,10 @@ message (14 px, wraps), an optional text action (`Button.link`) and a dismiss bu
 | Success | NoZip's check in a circle, `SuccessBrush` | Work that completed and wrote files, or a test that found no errors |
 | Error | `IconError`, `DangerBrush` | Failures; the banner stays until it is dismissed or replaced |
 
-An empty view says so in one line of `TextSecondaryBrush` text, without a large glyph or a second
-line: NoZip shows “Drop an archive to open it”, “No results” or “This folder is empty”.
+An empty view says so in one line of `TextSecondaryBrush` text, without a large glyph, a frame or a
+second line: NoZip shows “Drop an archive to open it”, “No results” or “This folder is empty”. A drop
+target takes `SelectionBrush` without an outline: NoZip's list 8 px inside its edge with radius 10,
+NoPlayer's playlist as a whole.
 
 NoPlayer shows banners above the video and closes info banners after a few seconds; NoZip
 shows them below the list. A one-click destructive action offers Undo in its banner.
@@ -226,7 +244,8 @@ shows them below the list. A one-click destructive action offers Undo in its ban
 Opaque `SurfaceElevatedBrush` with a `SeparatorBrush` outline, never glass: menus and flyouts have
 radius 10 and a 4 px inset, 28 px items with radius 6 and hairline separators; tooltips have radius 7.
 Avalonia draws a pop-up in a window of its own that ends at the menu's edge, so pop-ups carry no
-shadow (the NoTools WPF menus have a light one); the in-window password card has the NoTools shadow. Disabled
+shadow (the NoTools WPF menus have a light one); NoZip's in-window password and replace cards have the
+same one edge and no shadow either. Disabled
 menu items are shown at 40 %. NoPlayer marks the current choice with an `AccentBrush` checkmark and
 shows dimmed section titles.
 
@@ -234,7 +253,9 @@ shows dimmed section titles.
 
 Every general preference sits in one Settings flyout behind `Button.icon` `SettingsButton` with
 `IconSettings`. The flyout uses the `settings` presenter class and holds rows 260 px wide; groups are
-12 px apart, without titles. Opening it moves focus to the first row that can take it; Esc, a click
+12 px apart, without titles. Every row's content starts and ends 8 px inside the row, 13 px inside the
+flyout's edge: the label, and at the end the segments, the reading, the last swatch's edge, a key or a
+state. Opening it moves focus to the first row that can take it; Esc, a click
 outside or the button again closes it. A row that a system setting disables keeps its place at 40 %,
 and one line of `CaptionFontSize` `TextSecondaryBrush` text under it says why.
 
@@ -276,23 +297,29 @@ capture and no animation; dialogs stay opaque.
   system's acrylic (`DWMSBT_TRANSIENTWINDOW`), which has them. The desktop right under a layer can be
   anything from black to white, so the app's own layers keep the text readable. They take the same roles
   as NoDesk's and NoGames' layers, with values of their own (the table below).
-- Layers, from the clearest: the ground (`GlassGroundBrush`) holds no text: the liquid style's ground
-  around its panes, and the brand row past the app's name. The sheet (`GlassBaseBrush`) is chrome that
+- Layers, from the clearest: the ground (`GlassGroundBrush`) holds no text: the brand row past the
+  app's name. The sheet (`GlassBaseBrush`) is chrome that
   holds text: NoPlayer's control bar and playlist and NoZip's toolbar and footer in the frosted style,
   and the brand row behind the app's name (`GlassTitleBrush`, the sheet up to 128 px from the window's
   edge and the ground from 208 px, in both styles). The liquid style's panes (`GlassPaneBrush`) are at
   least as dense as the sheet. Content (`GlassContentBrush`) is NoZip's file list and NoPlayer's canvas
-  while no video is open; a video keeps the canvas black. A toggled icon button sits on a plate
+  while no video is open, and in the liquid style the ground under the panes; a video keeps the canvas
+  and that ground black. A toggled icon button sits on a plate
   (`GlassSelectedBrush`) under its glyph. The video, banners, cards, fields, menus, flyouts, tooltips and
   dialogs stay opaque, and every state keeps its usual token on top of the layers.
-- Liquid: the control bar and the playlist, or the toolbar and the footer, float as panes 8 px from the
-  window's edges with radius 12 over the ground (`GlassField`). With the glass, a pane has its sheen at the
-  top (`GlassSheenBrush`, light theme, gone by half its height), a 1 px `GlassRimBrush` edge inside,
-  brighter at the top, and the darker `GlassEdgeBrush` line just outside, which keeps it apart from a
-  light desktop; without the glass the ground and the panes are solid, with a `SeparatorBrush` hairline at
-  each pane. The ground leaves the brand row and the content open, so no layer lies over another.
-  NoPlayer's full screen keeps its flush strip. The liquid style is a look made of the same system blur,
-  panes and a static edge; it does not bend light the way macOS 26's Liquid Glass does.
+- Liquid: the bars float as panes over a ground in the content's own colour (`GlassField`): NoPlayer's
+  message bar, playlist and control bar over the video canvas, NoZip's toolbar, status banner and
+  footer over the list's surface. Panes are 8 px from the window's edges, the content and each other
+  (4 px in NoPlayer's narrow window and NoZip's compact one), with radius 10 and one 1 px line just
+  outside: `SeparatorBrush`, or with the glass the darker `GlassEdgeBrush`, which keeps a pane apart
+  from a light desktop. With the glass the bars and the playlist take `GlassPaneBrush`, with a sheen at the top in the
+  light theme (`GlassSheenBrush`, gone by half its height); banners stay opaque. Inside a pane the
+  content keeps its edge on the window (16 px, 12 in small windows). The content area has no edge of
+  its own, so no square shape meets a rounded one; NoPlayer's picture keeps 8 px (4 narrow) from the
+  panes. The brand row stays flush at the top, and full screen and the mini player stay flush. The
+  ground leaves the brand row and the content open, so no layer lies over another. The liquid style is
+  a look made of the same system blur, panes and a static edge; it does not bend light the way macOS
+  26's Liquid Glass does.
 - Strength runs from 0, no glass, to 100, the default. Each layer goes from its opaque surface at 0 to
   its value at 100, mixed premultiplied, so the share of the desktop grows evenly with the strength: at
   100 the ground lets 70 % of it through, the sheet 36 % in dark and 38 % in light, a pane 33 % and 40 %,
@@ -361,7 +388,6 @@ capture and no animation; dialogs stay opaque.
 | `GlassContentBrush` | `#E0F2F2F2` (88 %) | `#D91E1E1E` (85 %) |
 | `GlassSelectedBrush` | `#D9E0E0E2` (85 %) | `#D9303032` (85 %) |
 | `GlassAccentBrush` | `AccentBrush`, deepened on its plate when needed | `AccentBrush`, deepened on its plate when needed |
-| `GlassRimBrush` | `#FFFFFFFF` to `#47FFFFFF`, top to bottom | `#4DFFFFFF` to `#0FFFFFFF` |
 | `GlassEdgeBrush` | `#29000000` | `#59000000` |
 | `SegmentSelectedBrush` | `#FFFFFF` | `#48484A` |
 

@@ -10,13 +10,9 @@
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="FieldBrush" Color="#ECECEC" />
-          <SolidColorBrush x:Key="DropZoneBrush" Color="#33000000" />
           <SolidColorBrush x:Key="ScrimBrush" Color="#33000000" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="FieldBrush" Color="#3A3A3A" />
-          <SolidColorBrush x:Key="DropZoneBrush" Color="#38FFFFFF" />
           <SolidColorBrush x:Key="ScrimBrush" Color="#66000000" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
@@ -48,32 +44,32 @@
   <Application.Styles>
     <StyleInclude Source="/Styles/NoFoundation.axaml" />
 
-    <!-- Text fields: the control fill with a hairline; the line strengthens under the pointer and is accent
-         while the field has focus. Disabled fields keep that look at 40 %. Placeholders and the search glyph
-         use the chrome secondary tone, which keeps 4.5:1 on the fill. -->
+    <!-- Text fields: the control fill without an outline, as push buttons; an accent line while the field has focus.
+         Disabled fields keep that look at 40 %. Placeholders and the search glyph use the chrome secondary tone,
+         which keeps 4.5:1 on the fill. -->
     <Style Selector="TextBox.field">
       <Setter Property="MinHeight" Value="32" />
       <Setter Property="Height" Value="32" />
       <Setter Property="Padding" Value="10,0" />
       <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
+      <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
     <Style Selector="TextBox.field:pointerover /template/ Border#PART_BorderElement">
-      <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource StrongLineBrush}" />
+      <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="TextBox.field:focus /template/ Border#PART_BorderElement">
-      <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
+      <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="TextBox.field:disabled /template/ Border#PART_BorderElement">
-      <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
+      <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="TextBox.field:disabled">
       <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256">
+<svg data-fit="edges" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256">
 <title>NoZip</title>
 <!-- Windows, 48 px and below: the simple glyph alone, fitted to the pixel grid of each size. -->
 <defs><linearGradient id="w-nozip-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFAF52"/><stop offset="1" stop-color="#A36400"/></linearGradient></defs>
