@@ -42,7 +42,7 @@ function Write-BackdropPreferenceFixture {
         (@{ frostedGlass = $Preferred } | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
 }
 
-# The glass-strength slider is a row in the Settings flyout. Each helper opens Settings, uses the slider and
+# The two material choices are in the Settings flyout. Each helper opens Settings, selects a mode and
 # closes Settings again, so screenshots and pixel samples never include the flyout. Settings is looked up in
 # the main window; the open flyout is looked up there and among the process's other top-level windows.
 function Find-BackdropSettingsControl {
@@ -64,9 +64,9 @@ function Find-BackdropSettingsControl {
     return $null
 }
 
-function Find-BackdropStrength {
+function Find-BackdropGlassChoice {
     param($AutomationRoot)
-    Find-BackdropSettingsControl $AutomationRoot 'GlassStrengthSlider'
+    Find-BackdropSettingsControl $AutomationRoot 'GlassModeChoice'
 }
 
 function Get-BackdropFlyoutCount {
@@ -88,25 +88,25 @@ function Use-BackdropSettings {
     $invoke.Invoke()
     try {
         $openWait = [Diagnostics.Stopwatch]::StartNew()
-        $strength = Find-BackdropStrength $AutomationRoot
+        $choice = Find-BackdropGlassChoice $AutomationRoot
         # Both apps keep Advanced available when native blur is unsupported.
-        while ($null -eq $strength -and
+        while ($null -eq $choice -and
                $null -eq (Find-BackdropSettingsControl $AutomationRoot 'SettingsShortcutsButton') -and
                $null -eq (Find-BackdropSettingsControl $AutomationRoot 'AdvancedButton')) {
             if ($openWait.Elapsed.TotalSeconds -gt 5) { throw 'Settings did not open.' }
             Start-Sleep -Milliseconds 50
-            $strength = Find-BackdropStrength $AutomationRoot
+            $choice = Find-BackdropGlassChoice $AutomationRoot
         }
-        return & $Action $strength
+        return & $Action $choice
     } finally {
-        if ($null -ne (Find-BackdropStrength $AutomationRoot) -or
+        if ($null -ne (Find-BackdropGlassChoice $AutomationRoot) -or
             $null -ne (Find-BackdropSettingsControl $AutomationRoot 'SettingsShortcutsButton') -or
             $null -ne (Find-BackdropSettingsControl $AutomationRoot 'AdvancedButton') -or
             (Get-BackdropFlyoutCount $AutomationRoot) -gt $flyoutsBefore) {
             $invoke.Invoke()
         }
         $closeWait = [Diagnostics.Stopwatch]::StartNew()
-        while ($null -ne (Find-BackdropStrength $AutomationRoot) -or
+        while ($null -ne (Find-BackdropGlassChoice $AutomationRoot) -or
                $null -ne (Find-BackdropSettingsControl $AutomationRoot 'SettingsShortcutsButton') -or
                $null -ne (Find-BackdropSettingsControl $AutomationRoot 'AdvancedButton') -or
                (Get-BackdropFlyoutCount $AutomationRoot) -gt $flyoutsBefore) {
@@ -119,61 +119,114 @@ function Use-BackdropSettings {
 function Get-BackdropEnabledPreference {
     param($AutomationRoot)
     Use-BackdropSettings $AutomationRoot {
-        param($strength)
-        if ($null -eq $strength) { throw 'The glass-strength slider is missing from Settings.' }
-        $pattern = $strength.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern)
-        $pattern.Current.Value -gt 0
+        param($choice)
+        if ($null -eq $choice) { throw 'Glass mode is missing from Settings.' }
+        $choice.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected
     }
 }
 
 function Test-BackdropAvailable {
     param($AutomationRoot)
-    [bool](Use-BackdropSettings $AutomationRoot { param($strength) $null -ne $strength -and $strength.Current.IsEnabled })
+    [bool](Use-BackdropSettings $AutomationRoot { param($choice) $null -ne $choice -and $choice.Current.IsEnabled })
 }
 
-function Test-BackdropStrengthPresent {
+function Test-BackdropModePresent {
     param($AutomationRoot)
-    [bool](Use-BackdropSettings $AutomationRoot { param($strength) $null -ne $strength })
+    [bool](Use-BackdropSettings $AutomationRoot { param($choice) $null -ne $choice })
 }
 
-function Assert-BackdropStrengthUnavailable {
+function Assert-BackdropModeUnavailable {
     param($AutomationRoot)
-    if (-not (Test-BackdropStrengthPresent $AutomationRoot) -or (Test-BackdropAvailable $AutomationRoot)) {
-        throw 'An unsupported renderer must show a disabled glass-strength slider.'
-    }
+    Use-BackdropSettings $AutomationRoot {
+        param($choice)
+        $normal = Find-BackdropSettingsControl $AutomationRoot 'NormalModeChoice'
+        if ($null -eq $choice -or $choice.Current.IsEnabled -or $null -eq $normal -or -not $normal.Current.IsEnabled) {
+            throw 'An unsupported renderer must retain both modes with Normal available and Glass mode disabled.'
+        }
+        if ([string]::IsNullOrWhiteSpace($choice.Current.HelpText)) {
+            throw 'The disabled Glass mode gives no accessible reason.'
+        }
+    } | Out-Null
 }
 
 function Set-BackdropEnabledPreference {
     param($AutomationRoot, [bool] $Enabled)
     Use-BackdropSettings $AutomationRoot {
-        param($strength)
-        if ($null -eq $strength) { throw 'The glass-strength slider is missing from Settings.' }
-        if (-not $strength.Current.IsEnabled) { throw 'Glass is unavailable on this desktop.' }
-        $pattern = $strength.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern)
-        $value = if ($Enabled) { 100 } else { 0 }
-        $pattern.SetValue($value)
-        $strengthWait = [Diagnostics.Stopwatch]::StartNew()
-        while ($pattern.Current.Value -ne $value) {
-            if ($strengthWait.Elapsed.TotalSeconds -gt 10) { throw 'The glass strength did not change.' }
+        param($choice)
+        if ($null -eq $choice) { throw 'Glass mode is missing from Settings.' }
+        $target = if ($Enabled) { $choice } else { Find-BackdropSettingsControl $AutomationRoot 'NormalModeChoice' }
+        if ($null -eq $target -or -not $target.Current.IsEnabled) { throw 'The requested material is unavailable on this desktop.' }
+        $pattern = $target.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
+        $pattern.Select()
+        $modeWait = [Diagnostics.Stopwatch]::StartNew()
+        while (-not $pattern.Current.IsSelected) {
+            if ($modeWait.Elapsed.TotalSeconds -gt 10) { throw 'The material mode did not change.' }
             Start-Sleep -Milliseconds 50
         }
     } | Out-Null
 }
 
-# Waits with Settings open until the slider reports the expected availability, then reads the saved choice.
-function Wait-BackdropStrengthEnabled {
+# Keep Settings open while the policy changes, then read the retained selection.
+function Wait-BackdropModeEnabled {
     param($AutomationRoot, [bool] $Enabled, [string] $Failure)
     Use-BackdropSettings $AutomationRoot {
-        param($strength)
-        if ($null -eq $strength) { throw 'The glass-strength slider is missing from Settings.' }
+        param($choice)
+        if ($null -eq $choice) { throw 'Glass mode is missing from Settings.' }
         $policyWait = [Diagnostics.Stopwatch]::StartNew()
-        while ($strength.Current.IsEnabled -ne $Enabled) {
+        while ($choice.Current.IsEnabled -ne $Enabled) {
             if ($policyWait.Elapsed.TotalSeconds -gt 10) { throw $Failure }
             Start-Sleep -Milliseconds 100
         }
-        $pattern = $strength.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern)
-        $pattern.Current.Value -gt 0
+        $choice.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected
     }
+}
+
+# A short native journey used beside the package icon check. Settings are restored byte-for-byte;
+# the caller closes this test-owned application immediately afterwards.
+function Invoke-BackdropModeChecks {
+    param($AutomationRoot, [string] $AppName, [string] $EvidenceDirectory)
+    $snapshot = Backup-BackdropSettings $AppName
+    $record = [ordered]@{ status = 'running'; available = $false; originalPreference = $null; normalSelected = $false; clearSelected = $false; preferenceWriteVerified = $false; settingsRestored = $false }
+    try {
+        $record.available = Test-BackdropAvailable $AutomationRoot
+        $record.originalPreference = Get-BackdropEnabledPreference $AutomationRoot
+        if (-not $record.available) { Assert-BackdropModeUnavailable $AutomationRoot }
+        if ($record.available -and -not $record.originalPreference) {
+            Set-BackdropEnabledPreference $AutomationRoot $true
+        }
+        Set-BackdropEnabledPreference $AutomationRoot $false
+        if (Get-BackdropEnabledPreference $AutomationRoot) { throw 'Selecting Normal did not disable the saved Glass mode preference.' }
+        $record.normalSelected = $true
+        if ($record.available -or $record.originalPreference) {
+            $stored = Get-Content -LiteralPath $snapshot.path -Raw | ConvertFrom-Json
+            if ($stored.glassIntensity -ne 0 -or $stored.frostedGlass -ne $false) { throw 'Normal mode did not persist the compatible off value.' }
+            $record.preferenceWriteVerified = $true
+        }
+        if ($record.available) {
+            Set-BackdropEnabledPreference $AutomationRoot $true
+            if (-not (Get-BackdropEnabledPreference $AutomationRoot)) { throw 'Selecting Glass mode did not retain its preference.' }
+            $stored = Get-Content -LiteralPath $snapshot.path -Raw | ConvertFrom-Json
+            if ($stored.glassIntensity -ne 100 -or $stored.frostedGlass -ne $true) { throw 'Glass mode did not persist the compatible on value.' }
+            $record.clearSelected = $true
+        }
+        $record.status = 'passed'
+    } catch {
+        $record.status = 'failed'
+        $record['error'] = $_.Exception.Message
+        throw
+    } finally {
+        try {
+            Restore-BackdropSettings $snapshot
+            if ($snapshot.existed) {
+                $restored = [Convert]::ToBase64String([IO.File]::ReadAllBytes($snapshot.path))
+                if ($restored -ne [Convert]::ToBase64String([byte[]]$snapshot.bytes)) { throw 'The original settings bytes were not restored.' }
+            } elseif (Test-Path -LiteralPath $snapshot.path) { throw 'A test preference was left behind.' }
+            $record.settingsRestored = $true
+        } finally {
+            $record | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $EvidenceDirectory 'material-modes.json') -Encoding utf8
+        }
+    }
+    return [pscustomobject]$record
 }
 
 function Test-BackdropTransparencyPreference {
@@ -194,7 +247,7 @@ function Test-BackdropTransparencyPreference {
         if (-not $registryExisted) { New-Item -Path $registryPath -Force | Out-Null }
         New-ItemProperty -LiteralPath $registryPath -Name EnableTransparency -PropertyType DWord -Value 0 -Force | Out-Null
         [ClearBackdropFixture]::NotifySettingsChanged($ApplicationProcess.MainWindowHandle)
-        $preferredWhileDisabled = Wait-BackdropStrengthEnabled $AutomationRoot $false 'The running app did not react to disabled system transparency.'
+        $preferredWhileDisabled = Wait-BackdropModeEnabled $AutomationRoot $false 'The running app did not react to disabled system transparency.'
         if ($preferredWhileDisabled -ne $preferredBefore) {
             throw 'Disabling system transparency changed the saved strength.'
         }
@@ -211,7 +264,7 @@ function Test-BackdropTransparencyPreference {
         }
         [ClearBackdropFixture]::NotifySettingsChanged($ApplicationProcess.MainWindowHandle)
     }
-    $preferredAfter = Wait-BackdropStrengthEnabled $AutomationRoot $true 'Restoring system transparency did not restore slider availability.'
+    $preferredAfter = Wait-BackdropModeEnabled $AutomationRoot $true 'Restoring system transparency did not restore Glass mode availability.'
     if ($preferredAfter -ne $preferredBefore) {
         throw 'A system policy change overwrote the saved appearance preference.'
     }
@@ -497,7 +550,7 @@ function Invoke-BackdropComparison {
             if ($result.nativeBackdropAvailable) {
                 & $SetPreference $enabled | Out-Null
                 if ([bool](& $ReadPreference) -ne $enabled) {
-                    throw 'The appearance preference did not match the slider value.'
+                    throw 'The appearance preference did not match the selected material mode.'
                 }
             }
             $result.nativeStates += [pscustomobject]@{

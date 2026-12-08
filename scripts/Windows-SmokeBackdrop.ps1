@@ -23,7 +23,7 @@ function Invoke-ArchiveBackdropComparison {
         throw 'Neither a native backdrop nor a verified opaque fallback was observed.'
     }
     if ($observed.status -eq 'unsupported') {
-        Assert-BackdropStrengthUnavailable $script:automation
+        Assert-BackdropModeUnavailable $script:automation
         if ($ArchiveBackdropLabel -eq 'light') {
             $captionId = [Windows.Automation.PropertyCondition]::new(
                 [Windows.Automation.AutomationElement]::AutomationIdProperty, 'WindowCloseButton')
@@ -31,7 +31,7 @@ function Invoke-ArchiveBackdropComparison {
             # The app-drawn caption occupies the first 32 DIPs of the client area; sample the toolbar below it.
             $toolbarOffset = if ($null -ne $captionButton -and -not $captionButton.Current.IsOffscreen) { 32 } else { 0 }
             $report.opaqueSurface = Assert-BackdropOpaqueSurface -EvidenceDirectory $backdropEvidence `
-                -ExpectedColor '#E8E8EA' -Edge top -Dpi $observed.dpi -TopOffset $toolbarOffset
+                -ExpectedColor '#F2F2F2' -Edge top -Dpi $observed.dpi -TopOffset $toolbarOffset
         }
     }
     $report.backdropChecks.Add(@{

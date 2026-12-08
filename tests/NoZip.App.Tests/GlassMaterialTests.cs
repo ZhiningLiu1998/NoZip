@@ -14,11 +14,45 @@ namespace NoZip.App.Tests;
 public sealed class GlassMaterialTests
 {
     [AvaloniaTheory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task ProgressTrackRemainsVisibleOverBrightAndDarkDesktops(bool dark, bool liquid)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SearchPlaceholderRemainsReadableOnTheActualGlassControl(bool dark)
+    {
+        using var fixture = new ArchiveFixture();
+        var window = new MainWindow(new TestArchiveService(), backdropPolicy: new Policy());
+        try
+        {
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            window.Show();
+            await window.OpenArchiveAsync(fixture.ArchivePath);
+            window.Backdrop.Preferred = true;
+            typeof(TopLevel).GetMethod("HandleTransparencyLevelChanged",
+                BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(window, [WindowTransparencyLevel.AcrylicBlur]);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var search = window.FindControl<TextBox>("SearchBox")!;
+            Assert.True(search.IsEnabled);
+            var placeholder = Assert.Single(search.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.Text == search.Watermark && text.IsEffectivelyVisible);
+            var brush = Assert.IsAssignableFrom<ISolidColorBrush>(placeholder.Foreground);
+            var opacity = placeholder.GetVisualAncestors()
+                .Aggregate(placeholder.Opacity * brush.Opacity, (value, ancestor) => value * ancestor.Opacity);
+            var foreground = Color.FromArgb((byte)Math.Round(brush.Color.A * opacity),
+                brush.Color.R, brush.Color.G, brush.Color.B);
+            foreach (var desktop in new[] { Colors.Black, Colors.White })
+            {
+                var background = Over(Solid(window, "GlassBaseBrush"), desktop);
+                Legible(Over(foreground, background), background, 4.5, "search placeholder");
+            }
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProgressTrackRemainsVisibleOverBrightAndDarkDesktops(bool dark)
     {
         using var fixture = new ArchiveFixture();
         var policy = new Policy();
@@ -33,8 +67,7 @@ public sealed class GlassMaterialTests
             bar.IsIndeterminate = false;
             bar.Maximum = 100;
             bar.Value = 40;
-            window.Backdrop.Style = liquid ? GlassStyle.Liquid : GlassStyle.Frosted;
-            window.Backdrop.SetIntensity(0, save: false);
+            window.Backdrop.Preferred = false;
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             Color TrackColor() => Assert.IsAssignableFrom<ISolidColorBrush>(
@@ -43,9 +76,9 @@ public sealed class GlassMaterialTests
             var indicator = Assert.Single(bar.GetVisualDescendants().OfType<Border>(),
                 control => control.Name == "PART_Indicator");
             var originalMarker = indicator.BorderThickness;
-            foreach (var strength in new[] { 50, 100 })
+            foreach (var strength in new[] { 100 })
             {
-                window.Backdrop.SetIntensity(strength, save: false);
+                window.Backdrop.Preferred = strength != 0;
                 var callback = typeof(TopLevel).GetMethod("HandleTransparencyLevelChanged",
                     BindingFlags.Instance | BindingFlags.NonPublic)!;
                 callback.Invoke(window, [WindowTransparencyLevel.AcrylicBlur]);
@@ -87,11 +120,9 @@ public sealed class GlassMaterialTests
     }
 
     [AvaloniaTheory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public void StrongerGlassClearsTheSharedSurfaceAndKeepsTextReadable(bool dark, bool liquid)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GlassModeKeepsItsThemeToneAndReadableControlsOverContrastingDesktops(bool dark)
     {
         var policy = new Policy();
         var window = new Window
@@ -102,66 +133,59 @@ public sealed class GlassMaterialTests
         try
         {
             window.Show();
-            backdrop.Style = liquid ? GlassStyle.Liquid : GlassStyle.Frosted;
-            byte previousAlpha = 255;
-            foreach (var strength in new[] { 0, 50, 100 })
+            backdrop.Preferred = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(backdrop.IsActive);
+            Assert.Equal(255, Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color.A);
+            Assert.False(window.Resources.ContainsKey("GlassBaseBrush"));
+            backdrop.Preferred = true;
+            // Exercise resource selection; the headless renderer cannot provide native blur.
+            typeof(TopLevel).GetMethod("HandleTransparencyLevelChanged",
+                BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(window, [WindowTransparencyLevel.AcrylicBlur]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(backdrop.IsActive);
+            var surface = Solid(window, "GlassBaseBrush");
+            Assert.InRange(surface.A, 1, 254);
+            Assert.Equal(surface, Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color);
+            var primary = Solid(window, "TextPrimaryBrush");
+            foreach (var desktop in new[] { Colors.Black, Colors.White, Color.Parse("#808080"),
+                         Colors.Red, Colors.Lime, Colors.Blue, Colors.Yellow, Colors.Cyan, Colors.Magenta })
             {
-                backdrop.SetIntensity(strength, save: false);
-                if (strength != 0)
+                var ground = Over(surface, desktop);
+                if (dark)
+                    Assert.True(Luminance(ground) <= 0.033,
+                        $"The dark window became a grey veil over {desktop}: {ground}.");
+                else
+                    Assert.True(Luminance(ground) >= 0.658,
+                        $"The light window became grey over {desktop}: {ground}.");
+                Legible(primary, ground, 4.5, "primary text");
+                Legible(Solid(window, "ChromeSecondaryBrush"), ground, 4.5, "secondary controls");
+                Legible(Solid(window, "TextSecondaryBrush"), ground, 4.5, "secondary content");
+                Legible(Solid(window, "TextTertiaryBrush"), ground, 4.5, "inactive window title");
+                Legible(Solid(window, "GlassAccentBrush"), ground, 4.5, "accent text");
+                Legible(Solid(window, "DangerBrush"), ground, 3, "error icon");
+                Legible(Solid(window, "SuccessBrush"), ground, 3, "success icon");
+                Legible(Solid(window, "DangerBrush"), Solid(window, "SurfaceBaseBrush"), 4.5, "overlay error text");
+                var selection = Over(Solid(window, "SelectionBrush"), ground);
+                Legible(primary, selection, 4.5, "selected row text");
+                Legible(Solid(window, "GlassAccentBrush"), selection, 3, "selected row icon");
+                foreach (var key in new[] { "FillHoverBrush", "FillPressedBrush" })
                 {
-                    // Exercise the real resource path, without claiming that headless can render native blur.
-                    var callback = typeof(TopLevel).GetMethod("HandleTransparencyLevelChanged",
-                        BindingFlags.Instance | BindingFlags.NonPublic);
-                    Assert.NotNull(callback);
-                    callback.Invoke(window, [WindowTransparencyLevel.AcrylicBlur]);
+                    var control = Over(Solid(window, key), ground);
+                    Legible(primary, control, 4.5, key + " text");
+                    Legible(Solid(window, "GlassAccentBrush"), control, 3, key + " selected icon");
                 }
-                Dispatcher.UIThread.RunJobs();
-                if (strength == 0)
-                {
-                    Assert.False(backdrop.IsActive);
-                    Assert.Equal(255, Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color.A);
-                    Assert.False(window.Resources.ContainsKey("GlassBaseBrush"));
-                    continue;
-                }
-                Assert.True(backdrop.IsActive);
-                var surface = Solid(window, "GlassBaseBrush");
-                Assert.InRange(surface.A, 1, 254);
-                Assert.True(surface.A < previousAlpha, $"The surface did not become clearer at {strength}.");
-                previousAlpha = surface.A;
-                Assert.Equal(surface, Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color);
-                var primary = Solid(window, "TextPrimaryBrush");
-                foreach (var desktop in new[] { Colors.Black, Colors.White })
-                {
-                    var ground = Over(surface, desktop);
-                    Legible(primary, ground, 4.5, "primary text");
-                    Legible(Solid(window, "ChromeSecondaryBrush"), ground, 4.5, "secondary controls");
-                    Legible(Solid(window, "TextSecondaryBrush"), ground, 4.5, "secondary content");
-                    Legible(Solid(window, "GlassAccentBrush"), ground, 4.5, "accent text");
-                    Legible(Solid(window, "DangerBrush"), ground, 3, "error icon");
-                    Legible(Solid(window, "SuccessBrush"), ground, 3, "success icon");
-                    Legible(Solid(window, "DangerBrush"), Solid(window, "SurfaceBaseBrush"), 4.5, "overlay error text");
-                    var selection = Over(Solid(window, "SelectionBrush"), ground);
-                    Legible(primary, selection, 4.5, "selected row text");
-                    Legible(Solid(window, "GlassAccentBrush"), selection, 3, "selected row icon");
-                    foreach (var key in new[] { "FillHoverBrush", "FillPressedBrush" })
-                    {
-                        var control = Over(Solid(window, key), ground);
-                        Legible(primary, control, 4.5, key + " text");
-                        Legible(Solid(window, "GlassAccentBrush"), control, 3, key + " selected icon");
-                    }
-                    var input = Over(Solid(window, "ControlFillBrush"), ground);
-                    Legible(primary, input, 4.5, "input text");
-                    Legible(Solid(window, "ChromeSecondaryBrush"), input, 4.5, "input placeholder");
-                }
-                if (strength == 100)
-                    Assert.True(surface.A < 192, "The shared surface still hides most of the backdrop.");
+                var input = Over(Solid(window, "ControlFillBrush"), ground);
+                Legible(primary, input, 4.5, "input text");
+                Legible(Solid(window, "ChromeSecondaryBrush"), input, 4.5, "input placeholder");
             }
             policy.Availability = BackdropAvailability.TransparencyOff;
             backdrop.Refresh();
             Assert.False(backdrop.IsActive);
             Assert.Equal(255, Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color.A);
             foreach (var key in new[] { "GlassBaseBrush", "ChromeSecondaryBrush", "TextSecondaryBrush",
-                         "GlassAccentBrush", "DangerBrush", "SuccessBrush" })
+                         "TextTertiaryBrush", "GlassAccentBrush", "DangerBrush", "SuccessBrush" })
                 Assert.False(window.Resources.ContainsKey(key), $"A glass override remained after fallback: {key}");
         }
         finally { window.Close(); }
@@ -183,15 +207,18 @@ public sealed class GlassMaterialTests
         return Color.FromRgb(Mix(color.R, background.R), Mix(color.G, background.G), Mix(color.B, background.B));
     }
 
-    private static void Legible(Color foreground, Color background, double minimum, string area)
+    private static double Luminance(Color color)
     {
         static double Linear(byte channel)
         {
             var value = channel / 255.0;
             return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
         }
-        static double Luminance(Color color) =>
-            0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+    }
+
+    private static void Legible(Color foreground, Color background, double minimum, string area)
+    {
         var first = Luminance(foreground);
         var second = Luminance(background);
         var ratio = (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);

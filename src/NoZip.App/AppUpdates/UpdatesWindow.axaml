@@ -15,11 +15,11 @@
       <Setter Property="Background" Value="{DynamicResource TrackBrush}" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Background="{TemplateBinding Background}" CornerRadius="2" ClipToBounds="True">
+          <Border Background="{TemplateBinding Background}" CornerRadius="{StaticResource CapsuleCornerRadius}" ClipToBounds="True">
             <Panel>
-              <Border Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2"
+              <Border Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="{StaticResource CapsuleCornerRadius}"
                       HorizontalAlignment="Left" />
-              <Border Name="IndeterminateIndicator" Background="{TemplateBinding Foreground}" CornerRadius="2"
+              <Border Name="IndeterminateIndicator" Background="{TemplateBinding Foreground}" CornerRadius="{StaticResource CapsuleCornerRadius}"
                       Width="48" HorizontalAlignment="Left" IsVisible="False">
                 <Border.RenderTransform>
                   <TranslateTransform />

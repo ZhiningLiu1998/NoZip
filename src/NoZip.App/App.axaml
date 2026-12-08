@@ -44,14 +44,14 @@
   <Application.Styles>
     <StyleInclude Source="/Styles/NoFoundation.axaml" />
 
-    <!-- Text fields: the control fill without an outline; an accent line while the field has focus. Disabled fields
-         keep that look at 40 %. Placeholders and the search glyph use the chrome secondary tone, which keeps 4.5:1 on
-         the fill. -->
+    <!-- Text fields: one-line capsules, the control fill without an outline; an accent line while the field has
+         focus. Disabled fields keep that look at 40 %. Placeholders and the search glyph use the chrome secondary
+         tone, which keeps 4.5:1 on the fill. -->
     <Style Selector="TextBox.field">
       <Setter Property="MinHeight" Value="32" />
       <Setter Property="Height" Value="32" />
       <Setter Property="Padding" Value="10,0" />
-      <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
       <Setter Property="BorderBrush" Value="Transparent" />
@@ -86,11 +86,14 @@
     <Style Selector="TextBox.field.bare:disabled /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="Transparent" />
     </Style>
+    <!-- The placeholder takes the chrome secondary tone at full opacity: Fluent's template draws it at 50 %, which
+         would halve its contrast, solid or glass. A disabled field dims it with the rest, at 40 %. -->
     <Style Selector="TextBox.field /template/ TextBlock#PART_Watermark, TextBox.field /template/ TextBlock#PART_FloatingWatermark">
       <Setter Property="Foreground" Value="{DynamicResource ChromeSecondaryBrush}" />
+      <Setter Property="Opacity" Value="1" />
     </Style>
     <!-- The clear and reveal buttons inside a field take the icon button states (DESIGN.md) instead of
-         Fluent's square accent fill: a compact radius 5 highlight 3 px inside the field's border. The negative
+         Fluent's square accent fill: a capsule highlight 3 px inside the field's border. The negative
          left margin moves the button into the text padding, so the text keeps its width. -->
     <Style Selector="TextBox.field ContentPresenter > Button, TextBox.field ContentPresenter > ToggleButton">
       <Setter Property="Width" Value="34" />
@@ -99,7 +102,7 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBox.field ContentPresenter > Button /template/ ContentPresenter, TextBox.field ContentPresenter > ToggleButton /template/ ContentPresenter">
-      <Setter Property="CornerRadius" Value="{StaticResource CompactCornerRadius}" />
+      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -133,17 +136,9 @@
     <Style Selector="c|Icon.field-icon">
       <Setter Property="Foreground" Value="{DynamicResource ChromeSecondaryBrush}" />
     </Style>
-    <!-- Liquid: the field and the buttons inside it are capsules, as the shared controls (NoFoundation.axaml). -->
-    <Style Selector=":is(Window).liquid TextBox.field">
-      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
-    </Style>
-    <Style Selector=":is(Window).liquid TextBox.field ContentPresenter > Button /template/ ContentPresenter, :is(Window).liquid TextBox.field ContentPresenter > ToggleButton /template/ ContentPresenter">
-      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
-    </Style>
-
     <Style Selector="CheckBox">
       <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
     </Style>
 
     <!-- Choice menus, as in NoPlayer: an accent checkmark for the current choice. -->

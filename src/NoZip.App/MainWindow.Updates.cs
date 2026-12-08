@@ -23,11 +23,7 @@ public partial class MainWindow
             SettingsButton, SettingsBadge)
         {
             AppIcon = scaling => IconAssets.GetBitmap(IconStyle, UpdatesWindow.AppIconSize, scaling),
-            PrepareWindow = window =>
-            {
-                TitleBarTheme.Apply(window);
-                Backdrop.ShareStyle(window);
-            },
+            PrepareWindow = window => TitleBarTheme.Apply(window),
             RestartBlockedReason = IsBusy ? RestartBlockedText : null
         };
         UpdatesButton.Click += OnUpdatesClick;

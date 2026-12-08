@@ -36,10 +36,10 @@
           <SolidColorBrush x:Key="SuccessBrush" Color="#3F7A5A" />
           <SolidColorBrush x:Key="TrackBrush" Color="#C6C6C6" />
           <SolidColorBrush x:Key="ThumbBrush" Color="#FFFFFF" />
-          <!-- The glass at strength 100 (docs/DESIGN.md, "Window backdrop"): one even layer, the window's background
-               while the glass shows. WindowBackdrop gives the window its own copy at the chosen strength, between
-               the surface and this, and the tones drawn on it: GlassAccentBrush is the accent for text and glyphs. -->
-          <SolidColorBrush x:Key="GlassBaseBrush" Color="#ADF9F9FB" />
+          <!-- Glass mode (docs/DESIGN.md, "Window backdrop"): one even layer, fixed, the window's background while the
+               glass shows; over a black desktop it is still no darker than #D4D4D4. WindowBackdrop gives the window
+               its own copies of the tones drawn on it: GlassAccentBrush is the accent for text and glyphs. -->
+          <SolidColorBrush x:Key="GlassBaseBrush" Color="#DBF9F9FB" />
           <SolidColorBrush x:Key="GlassAccentBrush" Color="{StaticResource BrandAccentLight}" />
           <StaticResource x:Key="SliderTrackFill" ResourceKey="TrackBrush" />
           <StaticResource x:Key="SliderTrackFillPointerOver" ResourceKey="TrackBrush" />
@@ -88,7 +88,8 @@
           <SolidColorBrush x:Key="SuccessBrush" Color="#7FB08F" />
           <SolidColorBrush x:Key="TrackBrush" Color="#4E4E4E" />
           <SolidColorBrush x:Key="ThumbBrush" Color="#E6E6E6" />
-          <SolidColorBrush x:Key="GlassBaseBrush" Color="#B3000000" />
+          <!-- A dark layer only, never a light veil: over a white desktop it is still no lighter than #333333. -->
+          <SolidColorBrush x:Key="GlassBaseBrush" Color="#DE121214" />
           <SolidColorBrush x:Key="GlassAccentBrush" Color="{StaticResource BrandAccentDark}" />
           <StaticResource x:Key="SliderTrackFill" ResourceKey="TrackBrush" />
           <StaticResource x:Key="SliderTrackFillPointerOver" ResourceKey="TrackBrush" />
@@ -133,14 +134,13 @@
       <x:Double x:Key="BrandRowHeight">38</x:Double>
       <StaticResource x:Key="ControlContentThemeFontSize" ResourceKey="BodyFontSize" />
 
-      <!-- Shape: 10 for menus, flyouts and cards; 7 for controls; 6 for list and menu items (4 inside a 10 shape, so the
-           corners stay concentric); 5 for compact controls; 12 for the 40 px icon swatches only. The liquid style
-           rounds controls fully instead (CapsuleCornerRadius, below the button styles); rows and overlays keep theirs. -->
-      <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
-      <CornerRadius x:Key="ItemCornerRadius">6</CornerRadius>
-      <CornerRadius x:Key="CompactCornerRadius">5</CornerRadius>
-      <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
-      <CornerRadius x:Key="SwatchCornerRadius">12</CornerRadius>
+      <!-- Shape, the same in Normal and Glass mode: capsules for buttons, icon buttons (circles), segments, one-line
+           fields and tracks; 8 for rows and list and menu items; 12 for menus, flyouts, tooltips, cards and the 40 px
+           icon swatches (an item 4 inside a 12 shape keeps the corners concentric); 6 for check boxes and keycaps, and
+           Fluent's controls that are not restyled. Large and multi-line areas are never capsules. -->
+      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <CornerRadius x:Key="ItemCornerRadius">8</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
       <!-- Larger than half of any control's height: Skia rounds each end into a half circle. -->
       <CornerRadius x:Key="CapsuleCornerRadius">999</CornerRadius>
 
@@ -185,10 +185,10 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Template">
-          <!-- The whole button takes the pointer; hover and press fill a rounded shape inset 4 px. -->
+          <!-- The whole button takes the pointer; hover and press fill a capsule inset 4 px. -->
           <ControlTemplate>
             <Border Background="Transparent">
-              <ContentPresenter Name="PART_ContentPresenter" Margin="4" CornerRadius="{StaticResource ControlCornerRadius}"
+              <ContentPresenter Name="PART_ContentPresenter" Margin="4" CornerRadius="{StaticResource CapsuleCornerRadius}"
                                 Background="{TemplateBinding Background}" Content="{TemplateBinding Content}"
                                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
             </Border>
@@ -251,73 +251,19 @@
         </Style>
       </ControlTheme>
 
-      <!-- Keyboard focus: a 2 px accent ring 1 px outside the control, radius + 3. -->
+      <!-- Keyboard focus: a 2 px accent ring 1 px outside the control, radius + 3; a capsule's ring is a capsule. -->
       <FocusAdornerTemplate x:Key="FocusRing">
-        <Border Margin="-3" BorderThickness="2" CornerRadius="10" BorderBrush="{DynamicResource AccentBrush}"
-                AdornerLayer.IsClipEnabled="False" />
+        <Border Margin="-3" BorderThickness="2" CornerRadius="{StaticResource CapsuleCornerRadius}"
+                BorderBrush="{DynamicResource AccentBrush}" AdornerLayer.IsClipEnabled="False" />
       </FocusAdornerTemplate>
       <FocusAdornerTemplate x:Key="ItemFocusRing">
-        <Border Margin="-3" BorderThickness="2" CornerRadius="9" BorderBrush="{DynamicResource AccentBrush}"
-                AdornerLayer.IsClipEnabled="False" />
-      </FocusAdornerTemplate>
-      <FocusAdornerTemplate x:Key="SegmentFocusRing">
-        <Border Margin="-3" BorderThickness="2" CornerRadius="8" BorderBrush="{DynamicResource AccentBrush}"
+        <Border Margin="-3" BorderThickness="2" CornerRadius="11" BorderBrush="{DynamicResource AccentBrush}"
                 AdornerLayer.IsClipEnabled="False" />
       </FocusAdornerTemplate>
       <FocusAdornerTemplate x:Key="SwatchFocusRing">
         <Border Margin="-3" BorderThickness="2" CornerRadius="15" BorderBrush="{DynamicResource AccentBrush}"
                 AdornerLayer.IsClipEnabled="False" />
       </FocusAdornerTemplate>
-      <FocusAdornerTemplate x:Key="CapsuleFocusRing">
-        <Border Margin="-3" BorderThickness="2" CornerRadius="{StaticResource CapsuleCornerRadius}"
-                BorderBrush="{DynamicResource AccentBrush}" AdornerLayer.IsClipEnabled="False" />
-      </FocusAdornerTemplate>
-
-      <!-- A settings row with a switch, at least 36 tall: the whole row toggles; the 38 × 22 track is accent when on and
-           ends 8 inside the row, as the other rows' content. -->
-      <ControlTheme x:Key="NoSwitchRow" TargetType="ToggleButton">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="MinHeight" Value="36" />
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Template">
-          <ControlTemplate>
-            <Border Name="PART_Row" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
-                    Padding="{TemplateBinding Padding}">
-              <Grid ColumnDefinitions="*,Auto">
-                <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
-                                  Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"
-                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                <Border Name="PART_Track" Grid.Column="1" Width="38" Height="22" CornerRadius="11" Margin="16,0,0,0"
-                        VerticalAlignment="Center" Background="{DynamicResource TrackBrush}">
-                  <Ellipse Name="PART_Thumb" Width="16" Height="16" Margin="3" HorizontalAlignment="Left"
-                           Fill="{DynamicResource ThumbBrush}" />
-                </Border>
-              </Grid>
-            </Border>
-          </ControlTemplate>
-        </Setter>
-        <Style Selector="^:pointerover /template/ Border#PART_Row">
-          <Setter Property="Background" Value="{DynamicResource FillHoverBrush}" />
-        </Style>
-        <Style Selector="^:pressed /template/ Border#PART_Row">
-          <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
-        </Style>
-        <Style Selector="^:checked /template/ Border#PART_Track">
-          <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-        </Style>
-        <Style Selector="^:checked /template/ Ellipse#PART_Thumb">
-          <Setter Property="HorizontalAlignment" Value="Right" />
-          <Setter Property="Fill" Value="{DynamicResource OnAccentBrush}" />
-        </Style>
-        <Style Selector="^:disabled">
-          <Setter Property="Opacity" Value="0.4" />
-        </Style>
-      </ControlTheme>
 
       <!-- A settings row that shows or hides the rows under it, at least 36 tall: the whole row toggles; the chevron is
            at its end. -->
@@ -327,6 +273,7 @@
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="CornerRadius" Value="{StaticResource ItemCornerRadius}" />
+        <Setter Property="FocusAdorner" Value="{StaticResource ItemFocusRing}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -359,7 +306,7 @@
         </Style>
       </ControlTheme>
 
-      <!-- One choice of a segmented control: 26 tall, at least 64 wide, radius 5, 2 apart in Border.segments, which
+      <!-- One choice of a segmented control: a capsule 26 tall and at least 64 wide, 2 apart in Border.segments, which
            draws nothing; the chosen one takes the selection, as a chosen row. Choices of one control share a
            GroupName. -->
       <ControlTheme x:Key="NoSegment" TargetType="RadioButton">
@@ -370,10 +317,10 @@
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
-        <Setter Property="CornerRadius" Value="{StaticResource CompactCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="FocusAdorner" Value="{StaticResource SegmentFocusRing}" />
+        <Setter Property="FocusAdorner" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
           <ControlTemplate>
             <Border Name="PART_Segment" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -406,7 +353,7 @@
         <Setter Property="Height" Value="40" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="CornerRadius" Value="{StaticResource SwatchCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FocusAdorner" Value="{StaticResource SwatchFocusRing}" />
@@ -510,10 +457,13 @@
     <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
   </Style>
 
-  <!-- One focus ring; it appears for keyboard focus only. Rows inside a flyout follow their radius 6. A text field
+  <!-- One focus ring; it appears for keyboard focus only. Rows and list items follow their radius 8. A text field
        has none: its own accent edge shows focus, however it was focused. -->
-  <Style Selector="Button, ToggleButton, ListBoxItem, CheckBox, Slider">
+  <Style Selector="Button, ToggleButton, CheckBox, Slider">
     <Setter Property="FocusAdorner" Value="{StaticResource FocusRing}" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="FocusAdorner" Value="{StaticResource ItemFocusRing}" />
   </Style>
   <Style Selector="TextBox">
     <Setter Property="FocusAdorner" Value="{x:Null}" />
@@ -529,13 +479,13 @@
     <Setter Property="SelectionForegroundBrush" Value="{DynamicResource OnAccentBrush}" />
   </Style>
 
-  <!-- Icon buttons: 32 px (28 small), transparent until hovered; a toggle that is on is selected. Glyphs at rest
-       use the chrome secondary tone, which reads on the surface, solid or glass. -->
+  <!-- Icon buttons: 32 px circles (28 small), transparent until hovered; a toggle that is on is selected. Glyphs at
+       rest use the chrome secondary tone, which reads on the surface, solid or glass. -->
   <Style Selector="Button.icon, ToggleButton.icon">
     <Setter Property="Width" Value="32" />
     <Setter Property="Height" Value="32" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Foreground" Value="{DynamicResource ChromeSecondaryBrush}" />
@@ -580,13 +530,13 @@
     <Setter Property="Opacity" Value="0.4" />
   </Style>
 
-  <!-- Push and primary buttons: 32 px, without an outline. A push button is a text action, transparent until hovered
-       like an icon button and as wide as its text; at the start or end of a bar it moves out by its padding, so its
-       glyph or text sits on the content edge. The primary button is the one filled: accent, 80 px at least, and one
-       per view. -->
+  <!-- Push and primary buttons: 32 px capsules, without an outline. A push button is a text action, transparent until
+       hovered like an icon button and as wide as its text; at the start or end of a bar it moves out by its padding, so
+       its glyph or text sits on the content edge. The primary button is the one filled: accent, 80 px at least, and
+       one per view. -->
   <Style Selector="Button.push, Button.primary">
     <Setter Property="Height" Value="32" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
@@ -626,11 +576,11 @@
     <Setter Property="Opacity" Value="0.4" />
   </Style>
 
-  <!-- Text actions, as in banners. -->
+  <!-- Text actions, as in banners: capsules. -->
   <Style Selector="Button.link">
     <Setter Property="Height" Value="28" />
     <Setter Property="Padding" Value="8,0" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
@@ -652,17 +602,6 @@
     <Setter Property="Foreground" Value="{DynamicResource GlassAccentBrush}" />
   </Style>
 
-  <!-- Liquid: the controls are capsules, square icon buttons circles, and the focus ring follows. Rows, overlays and
-       the window keep their radii. The shapes follow the style alone, with or without the glass. -->
-  <Style Selector=":is(Window).liquid Button.icon, :is(Window).liquid ToggleButton.icon, :is(Window).liquid Button.push, :is(Window).liquid Button.primary, :is(Window).liquid Button.link">
-    <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
-    <Setter Property="FocusAdorner" Value="{StaticResource CapsuleFocusRing}" />
-  </Style>
-  <Style Selector=":is(Window).liquid Border.segments RadioButton">
-    <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
-    <Setter Property="FocusAdorner" Value="{StaticResource CapsuleFocusRing}" />
-  </Style>
-
   <!-- Settings: one gear button opens a flyout of rows; a row's restriction is one line under it. -->
   <Style Selector="FlyoutPresenter.settings">
     <Setter Property="Padding" Value="0" />
@@ -675,19 +614,6 @@
   </Style>
   <Style Selector="TextBlock.settingNote.critical">
     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-  </Style>
-  <!-- A settings row with a label and its control at the end, at least 36 tall. Like every row of the flyout, its
-       content starts and ends 8 inside the row: the label, and the control, reading or swatch box at the end. A row
-       whose control a system setting disables dims as a whole. -->
-  <Style Selector="Grid.settingRow">
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Margin" Value="8,0" />
-  </Style>
-  <Style Selector="Grid.settingRow > TextBlock">
-    <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
-  <Style Selector="Grid.settingRow:disabled">
-    <Setter Property="Opacity" Value="0.4" />
   </Style>
   <!-- A settings row that opens something, such as Updates; a key or state may sit at its end. -->
   <Style Selector="Button.row">
@@ -709,23 +635,14 @@
     <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
-  <!-- A segmented control: its choices (NoSegment) side by side, without a track. -->
+  <!-- A segmented control: its choices (NoSegment) side by side, without a track. A wide one is a whole settings row,
+       36 tall, its edges 8 inside the row as every row's content, and its choices share the width in a grid of columns
+       *,2,*. -->
   <Style Selector="Border.segments">
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <Style Selector="Slider.setting">
-    <Setter Property="Width" Value="112" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
-  <!-- The value of a slider row, right-aligned in a fixed width so it never moves the slider. -->
-  <Style Selector="TextBlock.reading">
-    <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
-    <Setter Property="FontFeatures" Value="+tnum" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="MinWidth" Value="30" />
-    <Setter Property="Margin" Value="8,0,0,0" />
-    <Setter Property="TextAlignment" Value="Right" />
-    <Setter Property="VerticalAlignment" Value="Center" />
+  <Style Selector="Border.segments.wide">
+    <Setter Property="Margin" Value="8,5" />
   </Style>
   <!-- A 6 px accent dot: something waits, such as an update. On glass, the accent drawn for it. -->
   <Style Selector="Ellipse.badge">
@@ -760,8 +677,8 @@
     <Setter Property="Margin" Value="8,0,0,0" />
   </Style>
 
-  <!-- Menus and tooltips: the opaque surface with the overlay edge as their one edge, over glass too; menus radius 10,
-       items 6, tooltips 7. -->
+  <!-- Menus and tooltips: the opaque surface with the overlay edge as their one edge, over glass too; menus and
+       tooltips radius 12, items 8. -->
   <Style Selector="ContextMenu">
     <Setter Property="Background" Value="{DynamicResource SurfaceBaseBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource OverlayEdgeBrush}" />
@@ -782,7 +699,7 @@
     <Setter Property="Background" Value="{DynamicResource SeparatorBrush}" />
   </Style>
   <Style Selector="ToolTip">
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
   </Style>
 
   <!-- Scroll bars: pill thumb and track at the expanded 16 px width; the thin scaled-down bar stays round. -->

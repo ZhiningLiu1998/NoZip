@@ -51,8 +51,10 @@ internal static class BackdropStateProbe
                     var backdrop = window.GetType().GetProperty("Backdrop")?.GetValue(window)
                         ?? throw new InvalidOperationException("The main window exposes no backdrop state.");
                     object? Read(string property) => backdrop.GetType().GetProperty(property)?.GetValue(backdrop);
-                    var strength = window.FindControl<Slider>("GlassStrengthSlider")
-                        ?? throw new InvalidOperationException("The window has no glass-strength slider.");
+                    var glass = window.FindControl<RadioButton>("GlassModeChoice")
+                        ?? throw new InvalidOperationException("The window has no Glass mode choice.");
+                    var normal = window.FindControl<RadioButton>("NormalModeChoice")
+                        ?? throw new InvalidOperationException("The window has no Normal mode choice.");
                     var background = window.Background as ISolidColorBrush;
                     Write(reportPath, new
                     {
@@ -64,20 +66,20 @@ internal static class BackdropStateProbe
                         theme = window.ActualThemeVariant.ToString(),
                         availability = Read("Availability")?.ToString(),
                         preferred = Read("Preferred"),
-                        intensity = Read("Intensity"),
-                        style = Read("Style")?.ToString(),
                         isActive = Read("IsActive"),
                         glassClass = window.Classes.Contains("glass"),
-                        liquidClass = window.Classes.Contains("liquid"),
                         actualTransparency = window.ActualTransparencyLevel.ToString(),
                         requestedTransparency = window.TransparencyLevelHint.Select(level => level.ToString()).ToArray(),
                         requestsBlur = window.TransparencyLevelHint.Any(level =>
                             level == WindowTransparencyLevel.AcrylicBlur || level == WindowTransparencyLevel.Blur),
                         backgroundColor = background?.Color.ToString(),
                         backgroundAlpha = background?.Color.A,
-                        strengthVisible = strength.IsVisible,
-                        strengthEnabled = strength.IsEnabled,
-                        strengthValue = strength.Value
+                        glassVisible = glass.IsVisible,
+                        glassEnabled = glass.IsEnabled,
+                        glassSelected = glass.IsChecked,
+                        normalVisible = normal.IsVisible,
+                        normalEnabled = normal.IsEnabled,
+                        normalSelected = normal.IsChecked
                     });
                     window.Close();
                 }

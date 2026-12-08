@@ -49,7 +49,7 @@ public partial class MainWindow : Window
     private SortColumn _sortColumn = SortColumn.Name;
     private bool _sortDescending;
 
-    // Settings, frosted glass and the icon style live in %LOCALAPPDATA%\NoZip\settings.json; until it exists,
+    // Settings, Glass mode and the icon style live in %LOCALAPPDATA%\NoZip\settings.json; until it exists,
     // the file of the app's newest earlier name is read and never changed.
     public MainWindow() : this(AppSettingsFile.ForApp("NoZip", "LarryZip", "ClearArchive"))
     {
@@ -61,7 +61,7 @@ public partial class MainWindow : Window
         InitializeUpdates(AppUpdateService.CreateDefault("NoZip", () => !IsBusy));
     }
 
-    /// <param name="backdropSettings">Where the glass choices are kept; null keeps them in memory only.</param>
+    /// <param name="backdropSettings">Where the Glass mode choice is kept; null keeps it in memory only.</param>
     /// <param name="backdropPolicy">The system check for the backdrop; null reads the real system settings.</param>
     /// <param name="iconSettings">Where the icon style is kept; null keeps it in memory only.</param>
     /// <param name="updates">The update service behind Settings' Updates row; null hides the row.</param>
@@ -73,8 +73,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         WindowCorners.Attach(this);
         Backdrop = WindowBackdrop.Attach(this, "SurfaceBaseBrush", backdropSettings, backdropPolicy);
-        Backdrop.BindControls(GlassFrostedChoice, GlassLiquidChoice, GlassStrengthSlider, GlassStrengthReading,
-            FrostedGlassReason, GlassSaveError);
+        Backdrop.BindChoices(NormalModeChoice, GlassModeChoice, GlassModeReason, GlassSaveError);
         _iconChoices = new()
         {
             [AppIconStyle.Simple] = IconSimpleChoice,
@@ -101,8 +100,9 @@ public partial class MainWindow : Window
         {
             settings.Opened += (_, _) =>
             {
-                var chosen = GlassLiquidChoice.IsChecked == true ? GlassLiquidChoice : GlassFrostedChoice;
-                if (chosen.IsEffectivelyVisible && chosen.IsEffectivelyEnabled)
+                var chosen = GlassModeChoice.IsChecked == true && GlassModeChoice.IsEffectivelyEnabled
+                    ? GlassModeChoice : NormalModeChoice;
+                if (chosen.IsEffectivelyVisible)
                     chosen.Focus();
                 else if (UpdatesButton.IsEffectivelyVisible)
                     UpdatesButton.Focus();

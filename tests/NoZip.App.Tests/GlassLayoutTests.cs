@@ -19,12 +19,12 @@ public sealed class GlassLayoutTests
     [InlineData(480, true)]
     [InlineData(900, false)]
     [InlineData(900, true)]
-    public void GlassStylesKeepTheBrandAndToolbarAligned(int width, bool liquid)
+    public void GlassModesKeepTheBrandAndToolbarAligned(int width, bool glass)
     {
         var window = new MainWindow(new TestArchiveService()) { Width = width, Height = 600 };
         try
         {
-            window.Backdrop.Style = liquid ? GlassStyle.Liquid : GlassStyle.Frosted;
+            window.Backdrop.Preferred = glass;
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var logo = Control<Image>(window, "BrandIcon").TranslatePoint(default, window);
@@ -44,11 +44,12 @@ public sealed class GlassLayoutTests
     [InlineData(480, 380, false, false)]
     [InlineData(480, 380, true, false)]
     [InlineData(900, 600, true, true)]
-    public void GlassStylesKeepUpdatesAndExpandedSettingsInsideTheWindow(
-        int width, int height, bool liquid, bool dark)
+    public void GlassModesKeepUpdatesAndExpandedSettingsInsideTheWindow(
+        int width, int height, bool glass, bool dark)
     {
         var directory = Directory.CreateTempSubdirectory("NoZip-glass-layout-");
         var settings = new BackdropSettingsFile(Path.Combine(directory.FullName, "settings.json"));
+        Assert.True(settings.SaveIntensity(glass ? 100 : 0));
         var updates = new UpdatesWindowTests.FakeUpdates(new UpdateSnapshot
         {
             Phase = UpdatePhase.Current, CurrentVersion = "0.2.0", CanCheck = true
@@ -62,17 +63,21 @@ public sealed class GlassLayoutTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             Click(window, "SettingsButton");
-            if (liquid)
-                Click(window, "GlassLiquidChoice");
             Click(window, "AdvancedButton");
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(liquid, window.Classes.Contains(WindowBackdrop.LiquidClass));
-            Assert.Equal(liquid ? GlassStyle.Liquid : null, settings.LoadStyle());
+            Assert.Equal(glass, window.Backdrop.Preferred);
+            Assert.Equal(glass ? 100 : 0, settings.LoadIntensity());
             Assert.False(window.Backdrop.IsActive); // This renderer has no system backdrop.
-            var surface = TopLevel.GetTopLevel(Control<RadioButton>(window, "GlassLiquidChoice"));
+            foreach (var name in new[] { "OpenButton", "ExtractAllButton", "SettingsButton" })
+            {
+                var button = Control<Button>(window, name);
+                Assert.True(button.CornerRadius.TopLeft >= button.Bounds.Height / 2,
+                    $"{name} should keep its capsule shape in either material.");
+            }
+            var surface = TopLevel.GetTopLevel(Control<RadioButton>(window, "GlassModeChoice"));
             Assert.NotNull(surface);
             foreach (var name in new[]
-                     { "GlassFrostedChoice", "GlassLiquidChoice", "GlassStrengthSlider", "UpdatesButton",
+                     { "NormalModeChoice", "GlassModeChoice", "UpdatesButton",
                          "AdvancedButton", "IconSimpleChoice", "IconDotChoice", "IconPixelChoice" })
             {
                 var control = Control<Control>(window, name);
@@ -82,9 +87,9 @@ public sealed class GlassLayoutTests
                 Assert.True(new Rect(surface.ClientSize).Inflate(0.5).Contains(
                     new Rect(position.Value, control.Bounds.Size)), $"{name} leaves the settings surface.");
             }
-            Capture(surface, $"settings-{(liquid ? "liquid" : "frosted")}-{width}-{height}");
+            Capture(surface, $"settings-{(glass ? "glass" : "normal")}-{width}-{height}");
             Assert.IsType<Flyout>(Control<Button>(window, "SettingsButton").Flyout).Hide();
-            Capture(window, $"panes-{(liquid ? "liquid" : "frosted")}-{width}-{height}");
+            Capture(window, $"panes-{(glass ? "glass" : "normal")}-{width}-{height}");
         }
         finally
         {

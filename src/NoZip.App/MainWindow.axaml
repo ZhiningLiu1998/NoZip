@@ -9,7 +9,7 @@
         WindowStartupLocation="CenterScreen"
         DragDrop.AllowDrop="True">
   <Window.Resources>
-    <!-- List rows: 32 px pitch, list-item radius 6. The item itself is the inset highlight (8 px from the list
+    <!-- List rows: 32 px pitch, the row radius 8. The item itself is the inset highlight (8 px from the list
          edges, content at the toolbar's 16 px edge), so the item focus ring follows it. -->
     <ControlTheme x:Key="EntryRowTheme" TargetType="ListBoxItem">
       <Setter Property="Background" Value="Transparent" />
@@ -47,12 +47,12 @@
       </Style>
     </ControlTheme>
 
-    <!-- Column header cell: the whole 28 px row is clickable; hover and press show a rounded
+    <!-- Column header cell: the whole 28 px row is clickable; hover and press show a capsule
          highlight inset 2 px from the band. -->
     <ControlTheme x:Key="HeaderCellTheme" TargetType="Button">
       <Setter Property="Height" Value="28" />
       <Setter Property="Padding" Value="6,0" />
-      <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
@@ -104,11 +104,11 @@
       <Setter Property="Background" Value="{DynamicResource TrackBrush}" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border Background="{TemplateBinding Background}" CornerRadius="2" ClipToBounds="True">
+          <Border Background="{TemplateBinding Background}" CornerRadius="{StaticResource CapsuleCornerRadius}" ClipToBounds="True">
             <Panel>
-              <Border Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2"
+              <Border Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="{StaticResource CapsuleCornerRadius}"
                       HorizontalAlignment="Left" />
-              <Border Name="IndeterminateIndicator" Background="{TemplateBinding Foreground}" CornerRadius="2"
+              <Border Name="IndeterminateIndicator" Background="{TemplateBinding Foreground}" CornerRadius="{StaticResource CapsuleCornerRadius}"
                       Width="48" HorizontalAlignment="Left" IsVisible="False">
                 <Border.RenderTransform>
                   <TranslateTransform />
@@ -173,11 +173,11 @@
       <Setter Property="Padding" Value="12,0" />
     </Style>
 
-    <!-- Breadcrumb: path segments with chevrons; the current folder is emphasized. -->
+    <!-- Breadcrumb: path segments with chevrons, capsules as the shared buttons; the current folder is emphasized. -->
     <Style Selector="Button.crumb">
       <Setter Property="Height" Value="32" />
       <Setter Property="Padding" Value="6,0" />
-      <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Foreground" Value="{DynamicResource ChromeSecondaryBrush}" />
@@ -245,8 +245,8 @@
       <Setter Property="Margin" Value="-6,0" />
       <Setter Property="FocusAdorner">
         <FocusAdornerTemplate>
-          <Border Margin="-3,-1" BorderThickness="2" CornerRadius="10" BorderBrush="{DynamicResource AccentBrush}"
-                  AdornerLayer.IsClipEnabled="False" />
+          <Border Margin="-3,-1" BorderThickness="2" CornerRadius="{StaticResource CapsuleCornerRadius}"
+                  BorderBrush="{DynamicResource AccentBrush}" AdornerLayer.IsClipEnabled="False" />
         </FocusAdornerTemplate>
       </Setter>
     </Style>
@@ -410,22 +410,16 @@
       <Setter Property="Margin" Value="20,0,4,0" />
     </Style>
 
-    <!-- Advanced: a quiet text button with a chevron that points down while Format and Compression show, before
-         Create. -->
+    <!-- Advanced: a quiet text button, a capsule, with a chevron that points down while Format and Compression show,
+         before Create. -->
     <Style Selector="ToggleButton.disclosure">
       <Setter Property="Height" Value="32" />
       <Setter Property="Padding" Value="8,0,4,0" />
-      <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Foreground" Value="{DynamicResource ChromeSecondaryBrush}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <!-- Liquid: the path segments and Advanced are capsules, as the shared controls (NoFoundation.axaml). After both
-         base styles, which set the radius at the same priority. -->
-    <Style Selector=":is(Window).liquid Button.crumb, :is(Window).liquid ToggleButton.disclosure">
-      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
-      <Setter Property="FocusAdorner" Value="{StaticResource CapsuleFocusRing}" />
     </Style>
     <Style Selector="ToggleButton.disclosure:checked /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
@@ -643,28 +637,18 @@
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="settings" ShowMode="Transient">
               <StackPanel Name="SettingsPanel" Width="260" Spacing="12">
-                <!-- Glass: the style, then its strength; 0 is off. -->
-                <StackPanel Name="FrostedGlassGroup">
-                  <Grid Classes="settingRow" ColumnDefinitions="*,Auto">
-                    <TextBlock Text="Glass" />
-                    <Border Grid.Column="1" Classes="segments" AutomationProperties.Name="Glass">
-                      <StackPanel Orientation="Horizontal" Spacing="2">
-                        <RadioButton Name="GlassFrostedChoice" Theme="{StaticResource NoSegment}" GroupName="GlassStyle"
-                                     Content="Frosted" AutomationProperties.AutomationId="GlassFrostedChoice" />
-                        <RadioButton Name="GlassLiquidChoice" Theme="{StaticResource NoSegment}" GroupName="GlassStyle"
-                                     Content="Liquid" AutomationProperties.AutomationId="GlassLiquidChoice" />
-                      </StackPanel>
-                    </Border>
-                  </Grid>
-                  <Grid Name="GlassStrengthRow" Classes="settingRow" ColumnDefinitions="*,Auto,Auto"
-                        IsEnabled="{Binding #GlassStrengthSlider.IsEnabled}">
-                    <TextBlock Text="Strength" />
-                    <Slider Name="GlassStrengthSlider" Grid.Column="1" Classes="setting" Minimum="0" Maximum="100"
-                            SmallChange="5" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
-                            AutomationProperties.AutomationId="GlassStrengthSlider" />
-                    <TextBlock Name="GlassStrengthReading" Grid.Column="2" Classes="reading" />
-                  </Grid>
-                  <TextBlock Name="FrostedGlassReason" Classes="settingNote" />
+                <!-- The window's material: Normal or Glass mode, the two halves of one row. -->
+                <StackPanel Name="GlassModeGroup">
+                  <Border Classes="segments wide" AutomationProperties.Name="Material">
+                    <Grid ColumnDefinitions="*,2,*">
+                      <RadioButton Name="NormalModeChoice" Theme="{StaticResource NoSegment}" GroupName="GlassMode"
+                                   Content="Normal" AutomationProperties.AutomationId="NormalModeChoice" />
+                      <RadioButton Name="GlassModeChoice" Grid.Column="2" Theme="{StaticResource NoSegment}"
+                                   GroupName="GlassMode" Content="Glass mode"
+                                   AutomationProperties.AutomationId="GlassModeChoice" />
+                    </Grid>
+                  </Border>
+                  <TextBlock Name="GlassModeReason" Classes="settingNote" />
                   <TextBlock Name="GlassSaveError" Classes="settingNote critical" IsVisible="False"
                              Text="Couldn't save the glass setting" />
                 </StackPanel>
@@ -820,7 +804,7 @@
 
       <Border Name="DropOverlay" Grid.RowSpan="2" IsVisible="False" IsHitTestVisible="False">
         <Panel Margin="8">
-          <Rectangle RadiusX="10" RadiusY="10" Fill="{DynamicResource SelectionBrush}" />
+          <Border CornerRadius="{StaticResource OverlayCornerRadius}" Background="{DynamicResource SelectionBrush}" />
           <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
             <c:Icon Data="{StaticResource IconDropIn}" Width="40" Height="40" Margin="0,0,0,6"
                     HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />

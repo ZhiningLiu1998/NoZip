@@ -648,6 +648,9 @@ try {
     $report['icons'] = Invoke-AppIconChecks -AutomationRoot $script:automation -AppName NoZip `
         -EvidenceDirectory (Join-Path $EvidenceDirectory 'icons') `
         -CaptureWindow {param($name) Save-Window $name}
+    if ($Scenario -eq 'icons') {
+        $report['materialModes'] = Invoke-BackdropModeChecks -AutomationRoot $script:automation -AppName NoZip -EvidenceDirectory $EvidenceDirectory
+    }
     if ($Scenario -eq 'full') {
     $report.nativeWindowFailures = [Collections.Generic.List[object]]::new()
     foreach ($windowCheck in @(

@@ -78,10 +78,10 @@ function Invoke-BackdropStateProbe {
         }
         if ($ExpectOpaque -and ($state.availability -ne 'Unsupported' -or $state.isActive -or
             $state.glassClass -or $state.requestsBlur -or $state.backgroundAlpha -ne 255 -or
-            -not $state.strengthVisible -or $state.strengthEnabled)) {
+            -not $state.glassVisible -or $state.glassEnabled -or -not $state.normalVisible -or -not $state.normalEnabled)) {
             throw 'The production window still requests or advertises blur on an unsupported renderer.'
         }
-        if ($state.strengthValue -ne $state.intensity -or $state.preferred -ne ($state.intensity -gt 0)) {
+        if ($state.glassSelected -ne $state.preferred -or $state.normalSelected -eq $state.preferred) {
             throw 'The glass controls disagree with the saved preference.'
         }
         return $state

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
@@ -15,7 +16,7 @@ namespace NoZip.App.Tests;
 public sealed class BackdropIntegrationTests
 {
     [AvaloniaFact]
-    public void ClosingSettingsCommitsThePendingStrengthBeforeTheDebounce()
+    public void ChoosingAModeSavesItBeforeSettingsCloses()
     {
         var directory = Directory.CreateTempSubdirectory("NoZip-glass-save-");
         var path = Path.Combine(directory.FullName, "settings.json");
@@ -28,12 +29,12 @@ public sealed class BackdropIntegrationTests
             Click(window, "SettingsButton");
             var flyout = Assert.IsType<Flyout>(Control<Button>(window, "SettingsButton").Flyout);
             Assert.True(flyout.IsOpen);
-            // Deliver the value-change event directly; the headless host has no native backdrop.
-            Control<Slider>(window, "GlassStrengthSlider").Value = 42;
             Assert.Null(settings.LoadIntensity());
+            Click(window, "NormalModeChoice");
+            Assert.Equal(0, settings.LoadIntensity());
             flyout.Hide();
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(42, settings.LoadIntensity());
+            Assert.Equal(0, settings.LoadIntensity());
         }
         finally
         {
@@ -81,7 +82,7 @@ public sealed class BackdropIntegrationTests
             Assert.Same(selected, entries.SelectedItem);
             Assert.Equal(fixture.Destination, Control<TextBox>(window, "DestinationBox").Text);
             Assert.False(extractionCancellation.IsCancellationRequested);
-            Assert.False(Control<Slider>(window, "GlassStrengthSlider").IsEnabled);
+            Assert.False(Control<RadioButton>(window, "GlassModeChoice").IsEnabled);
             Assert.True(Control<Button>(window, "CancelButton").IsEffectivelyEnabled);
 
             completion.SetResult(new ExtractionResult(1, 0, fixture.Destination));
@@ -98,7 +99,7 @@ public sealed class BackdropIntegrationTests
     }
 
     [AvaloniaFact]
-    public void SettingsKeepsGlassStyleAvailableAndExplainsDisabledIntensity()
+    public void SettingsKeepsNormalAvailableAndExplainsWhyGlassCannotRun()
     {
         var policy = new MutablePolicy { Availability = BackdropAvailability.HighContrast };
         var window = new MainWindow(new TestArchiveService(), backdropPolicy: policy) { Width = 480, Height = 380 };
@@ -113,20 +114,20 @@ public sealed class BackdropIntegrationTests
             Dispatcher.UIThread.RunJobs();
             var flyout = Assert.IsType<Flyout>(settings.Flyout);
             Assert.True(flyout.IsOpen);
-            var frost = Control<Slider>(window, "GlassStrengthSlider");
-            var style = Control<RadioButton>(window, "GlassFrostedChoice");
-            var reason = Control<TextBlock>(window, "FrostedGlassReason");
-            Assert.True(frost.IsEffectivelyVisible && reason.IsEffectivelyVisible);
-            Assert.True(frost.Bounds.Width > 0 && reason.Bounds.Height > 0);
-            Assert.Equal("Glass strength", AutomationProperties.GetName(frost));
-            Assert.False(frost.IsEnabled);
+            var glass = Control<RadioButton>(window, "GlassModeChoice");
+            var normal = Control<RadioButton>(window, "NormalModeChoice");
+            var reason = Control<TextBlock>(window, "GlassModeReason");
+            Assert.True(glass.IsEffectivelyVisible && reason.IsEffectivelyVisible);
+            Assert.True(glass.Bounds.Width > 0 && reason.Bounds.Height > 0);
+            Assert.Equal("Glass mode", ControlAutomationPeer.CreatePeerForElement(glass)?.GetName());
+            Assert.False(glass.IsEnabled);
             Assert.Contains("contrast", reason.Text ?? "", StringComparison.OrdinalIgnoreCase);
             Assert.True(window.Backdrop.Preferred);
             // On Windows the flyout is a window of its own; the headless host keeps it in the window's overlay.
             // Either way both rows lie inside the surface that shows them.
-            var popup = TopLevel.GetTopLevel(frost);
+            var popup = TopLevel.GetTopLevel(glass);
             Assert.NotNull(popup);
-            foreach (var row in new Control[] { frost, reason })
+            foreach (var row in new Control[] { normal, glass, reason })
             {
                 var origin = row.TranslatePoint(default, popup);
                 Assert.NotNull(origin);
@@ -135,10 +136,10 @@ public sealed class BackdropIntegrationTests
             }
             Capture(popup, "settings-restricted");
 
-            // The selected style remains usable even though intensity is disabled.
+            // Normal remains reachable while the saved Glass preference is unavailable.
             var focused = window.FocusManager?.GetFocusedElement();
-            Assert.False(frost.IsFocused);
-            Assert.True(style.IsFocused,
+            Assert.False(glass.IsFocused);
+            Assert.True(normal.IsFocused,
                 $"Opening Settings moved focus to {(focused as Control)?.Name ?? focused?.GetType().Name ?? "nothing"}.");
             Press(window, PhysicalKey.Escape);
             Dispatcher.UIThread.RunJobs();
@@ -158,7 +159,7 @@ public sealed class BackdropIntegrationTests
             Dispatcher.UIThread.RunJobs();
             Assert.False(flyout.IsOpen);
 
-            // Unsupported systems keep the style choices and explain why strength is unavailable.
+            // Unsupported systems keep both choices and explain why Glass mode is unavailable.
             policy.Availability = BackdropAvailability.Unsupported;
             window.Backdrop.Refresh();
             Dispatcher.UIThread.RunJobs();
@@ -166,9 +167,9 @@ public sealed class BackdropIntegrationTests
             Click(window, settings);
             Dispatcher.UIThread.RunJobs();
             Assert.True(flyout.IsOpen);
-            Assert.True(Control<StackPanel>(window, "FrostedGlassGroup").IsVisible);
-            Assert.False(frost.IsEnabled);
-            Assert.True(style.IsFocused);
+            Assert.True(Control<StackPanel>(window, "GlassModeGroup").IsVisible);
+            Assert.False(glass.IsEnabled);
+            Assert.True(normal.IsFocused);
             Press(window, PhysicalKey.Escape);
             Dispatcher.UIThread.RunJobs();
             Assert.False(flyout.IsOpen);

@@ -406,7 +406,7 @@ public sealed class ArchiveCreationWindowTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task CompactDraftKeepsAWholeSourceRowUsableWithAdvancedAndAnError(bool liquid, bool appFrame)
+    public async Task CompactDraftKeepsAWholeSourceRowUsableWithAdvancedAndAnError(bool glass, bool appFrame)
     {
         using var fixture = new ArchiveFixture();
         var paths = Enumerable.Range(1, 3).Select(index => Path.Combine(fixture.Root, $"input-{index}.txt")).ToArray();
@@ -420,7 +420,7 @@ public sealed class ArchiveCreationWindowTests
             {
                 window.Width = 480;
                 window.Height = 380;
-                window.Backdrop.Style = liquid ? GlassStyle.Liquid : GlassStyle.Frosted;
+                window.Backdrop.Preferred = glass;
                 Click(window, "NewArchiveButton");
                 await Drop(window, paths);
                 Click(window, "AdvancedToggle");
@@ -428,7 +428,7 @@ public sealed class ArchiveCreationWindowTests
                 Click(window, "CreateButton");
                 Assert.Contains("full path", Control<TextBlock>(window, "StatusText").Text);
                 var sources = Control<ListBox>(window, "SourceList");
-                Capture(window, $"create-error-{(liquid ? "liquid" : "frosted")}-{(appFrame ? "caption" : "native")}");
+                Capture(window, $"create-error-{(glass ? "glass" : "normal")}-{(appFrame ? "caption" : "native")}");
                 // One complete 32 px item and the list's vertical padding must remain usable.
                 Assert.True(sources.Bounds.Height >= 40, $"Only {sources.Bounds.Height} px remain for source files.");
                 var first = Assert.IsType<ListBoxItem>(sources.ContainerFromIndex(0));

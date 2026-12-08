@@ -41,16 +41,16 @@ archive.
   replaces the program files in its folder and starts it again, and **Updates** shows the result. The
   folder must be writable.
 - Light and dark themes follow Windows.
-- On Windows 11 with a hardware graphics adapter, the window can show a blurred view of the windows
-  behind through one even layer, so text stays readable over any desktop. In **Settings** (the gear at
-  the right of the toolbar), **Glass** is Frosted (the default) or Liquid, which makes the buttons and
-  fields capsule-shaped, and **Strength** runs from Off (0) to 100, the default. The
-  choices are remembered; an earlier choice to turn it off, or a saved strength, is kept. On Windows
-  10, with only a software adapter (such as the Microsoft Basic Render Driver), or when the adapter
-  cannot be read, the window stays solid; high contrast, transparency effects turned off, energy
-  saver and remote sessions also keep it solid. Strength is then disabled and Settings says why; the
-  style can still be chosen. So far only the solid fallback has been checked, on a Windows virtual
-  machine; the glass and its performance on real hardware are not verified yet.
+- On Windows 11 with a hardware graphics adapter, **Glass mode** shows a blurred view of the windows
+  behind through one fixed layer: a light window stays light and a dark one dark over any desktop, and
+  text stays readable. In **Settings** (the gear at the right of the toolbar), choose **Normal** or
+  **Glass mode** (the default); the choice is remembered, and an earlier choice to turn the glass off
+  is kept. On Windows 10, with only a software adapter (such as the Microsoft Basic Render Driver), or
+  when the adapter cannot be read, the window stays solid; high contrast, transparency effects turned
+  off, energy saver and remote sessions also keep it solid. Glass mode is then disabled and Settings
+  says why; a saved Glass mode returns when the system allows it. So far only the solid fallback has
+  been checked, on a Windows virtual machine; the glass and its performance on real hardware are not
+  verified yet.
 - **Settings** > **Advanced** > **Icon** picks the app icon: Simple (the default), Dot or Pixel. The
   window, the taskbar button and the name row at the top change at once, and the choice is
   remembered; the rest of the window looks the same. `NoZip.exe`, its shortcuts and File Explorer

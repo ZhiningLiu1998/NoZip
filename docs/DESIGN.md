@@ -54,11 +54,11 @@ nothing outside their own package.
 | `FillSelectedBrush` | `#141C1C1E` | `#1AF2F2F7` | Keycaps |
 | `ControlFillBrush` | `#1A1C1C1E` | `#1AF2F2F7` | A field that has focus, and a card's field, such as NoZip's password: the text colour over the surface, no outline |
 | `SelectionBrush` | `AccentBrush` at 32 % | `AccentBrush` at 34 % | Selected rows, icon toggles that are on, the chosen segment, drop targets; on the solid surface NoPlayer `#C4BED4` and `#504C60`, NoZip `#CFBEA5` and `#5B4C3B` |
-| `AccentBrush` | NoPlayer `#615193`, NoZip `#845002` | NoPlayer `#B0A4DF`, NoZip `#D2A473` | The one accent: primary button, selected text in fields, switches that are on, slider and progress fills, focus ring, text actions, checkmarks, toggled glyphs, folders, the current item |
+| `AccentBrush` | NoPlayer `#615193`, NoZip `#845002` | NoPlayer `#B0A4DF`, NoZip `#D2A473` | The one accent: primary button, selected text in fields, slider and progress fills, focus ring, text actions, checkmarks, toggled glyphs, folders, the current item |
 | `OnAccentBrush` | `#FFFFFF` | `#141414` | Text and thumbs on the accent |
 | `DangerBrush` | `#A14A46` | `#D98A86` | Error glyphs and messages |
 | `SuccessBrush` | `#3F7A5A` | `#7FB08F` | Success glyph |
-| `TrackBrush`, `ThumbBrush` | `#C6C6C6`, `#FFFFFF` | `#4E4E4E`, `#E6E6E6` | Slider, progress and switch tracks; slider and switch thumbs |
+| `TrackBrush`, `ThumbBrush` | `#C6C6C6`, `#FFFFFF` | `#4E4E4E`, `#E6E6E6` | Slider and progress tracks; slider thumbs |
 
 Color marks state, errors and the one primary action of a view; everything else is neutral. Status
 colours are glyphs and short text, never backgrounds. The accent takes the hue of the
@@ -96,19 +96,16 @@ there, and the chrome secondary tone of placeholders 5.6:1.
   Dialogs are 24 px inside on
   every side, with 16 px between blocks and 24 px above the buttons at the end. A few insets are set
   so text lines up with a glyph edge, such as 10 px between a 20 px icon and its text.
-- No visible right angle: every shape that stands on its own is rounded. `ControlCornerRadius` 7
-  for buttons, fields, header cells and tooltips; `OverlayCornerRadius` 10 for menus,
-  flyouts, in-window dialog cards and the drop tint, with a 4 px inset and
-  `ItemCornerRadius` 6 for the items inside, so the corners stay concentric; `ItemCornerRadius` 6 also
-  for list rows: NoPlayer's playlist and NoZip's file list; `SwatchCornerRadius` 12 for the 40 px icon
-  swatches only; `CompactCornerRadius` 5 for the small buttons inside fields and the choices of a segmented control;
-  4 for keycaps and check boxes; half the thickness (a pill) for switch, slider and progress tracks and
-  scroll bar thumbs and tracks; 8 for the window outline on Windows. NoPlayer's play, previous and
-  next buttons are round. The liquid style rounds the controls fully instead (`CapsuleCornerRadius`):
-  push, primary and text buttons, fields and the buttons inside them, segments, and NoZip's path and
-  Advanced buttons are capsules, square icon buttons circles, and the focus ring follows
-  (`CapsuleFocusRing`); rows, header cells, swatches, overlays and the window keep their radii. The
-  shapes follow the style alone, with or without the glass.
+- No visible right angle: every shape that stands on its own is rounded, the same in Normal and Glass
+  mode. `CapsuleCornerRadius`, half the height, for push, primary and text buttons, icon buttons
+  (circles, as NoPlayer's play, previous and next buttons), the choices of a segmented control,
+  one-line fields and the buttons inside them, NoZip's path segments, Advanced and column header
+  cells, and slider and progress tracks and scroll bar thumbs and tracks; `ItemCornerRadius` 8 for
+  rows: list rows (NoPlayer's playlist, NoZip's file list), menu items and settings rows;
+  `OverlayCornerRadius` 12 for menus, flyouts, tooltips, in-window dialog cards, the 40 px icon
+  swatches and the drop tint, with a 4 px inset for the items inside menus and flyouts, so the corners
+  stay concentric; `ControlCornerRadius` 6 for check boxes and keycaps; 8 for the window outline the
+  app draws on Windows. Large and multi-line areas are never pills.
 - One surface: the brand row, toolbar, list, banners, footer, control bar, playlist and NoPlayer's empty
   video area have no fill or edge of their own. The window's background lies under all of them, and
   alignment, space and type tell them apart; only the media picture, overlays and state fills differ
@@ -117,7 +114,7 @@ there, and the chrome secondary tone of placeholders 5.6:1.
   playlist's title row is not a column header, and the playlist meets the full-width control bar over
   part of its width only.
 - No fill on a control at rest, except the primary button, the selection (which icon toggles that are
-  on also take), a field that has focus or that a card asks for, and slider, progress and switch tracks.
+  on also take), a field that has focus or that a card asks for, and slider and progress tracks.
   Push, choice and icon buttons, menu items, header cells, and NoZip's search and path fields are their
   glyph or text until the pointer is over them or presses them.
 - One edge per shape, and none on a control at rest. A menu, flyout, tooltip or in-window card is the
@@ -150,8 +147,7 @@ there, and the chrome secondary tone of placeholders 5.6:1.
 - Icon buttons 32 px, small icon buttons 28 px, both with 20 px icons. Push and primary buttons 32 px
   high; push buttons as wide as their content with 10 px side padding, primary buttons at least 80 px
   wide with 16 px. Text actions 28 px high. List rows 32 px, menu
-  items 28 px, settings rows at least 36 px with a 38 × 22 switch, a 26 px segmented control or a 112 px slider
-  and its 30 px reading; the icon row under Advanced is 48.
+  items 28 px, settings rows at least 36 px, a segmented control 26 px; the icon row under Advanced is 48.
 - Brand row, as in NoTools: the main window's first line, under the title bar and never on the
   line of the window buttons or traffic lights. It holds the app's own icon (`Image.brand`, 22 px,
   the frame of the window's `.ico` drawn for that size at the window's scaling) and its name (`TextBlock.brand`, `BrandFontSize` SemiBold) 8 px
@@ -212,25 +208,25 @@ already has a glyph reuses it.
 | Selected row | `SelectionBrush`, also under the pointer; hover never covers the selection |
 | Toggled icon button | `SelectionBrush`, also under the pointer and while pressed, with the glyph in `AccentBrush` (`GlassAccentBrush` on glass) |
 | Field | A card's field `ControlFillBrush`; NoZip's search and path fields (`TextBox.field.bare`) none at rest and `FillHoverBrush` under the pointer; with focus `ControlFillBrush` and a 1 px `AccentBrush` edge; selected text `OnAccentBrush` on `AccentBrush` |
-| Switch | Track `TrackBrush` with a `ThumbBrush` thumb; on: `AccentBrush` track, `OnAccentBrush` thumb |
 | Segmented control | No track; the choices take hover and press, and the chosen one `SelectionBrush` |
 | Slider | 4 px `TrackBrush` pill with the value in `AccentBrush`; 12 px thumb, `AccentBrush` in light, `ThumbBrush` in dark |
 | Disabled | The resting look at 40 % opacity; a label beside a disabled field dims with it |
 | Primary button | `AccentBrush` with `OnAccentBrush` text |
 
 Shared classes: `Button.icon` and `ToggleButton.icon` (with `Button.icon.small`), `Button.push`,
-`Button.primary`, `Button.link`, `Button.row`, the `NoSwitchRow`, `NoDisclosureRow`, `NoIconChoice` and
-`NoSegment` themes (rows carry the `row` class), `Border.segments`, `Grid.settingRow`, `Slider.setting`,
-`TextBlock.reading`, `Ellipse.badge`, and the `settings` flyout presenter class.
+`Button.primary`, `Button.link`, `Button.row`, the `NoDisclosureRow`, `NoIconChoice` and `NoSegment`
+themes (rows carry the `row` class), `Border.segments` (with `Border.segments.wide` for a whole row),
+`Grid.choiceRow`, `Ellipse.badge`, and the `settings` flyout presenter class.
 
 ## Keyboard focus
 
-`FocusRing` is a 2 px `AccentBrush` ring 1 px outside the control with radius + 3 (10 for the
-7 px controls; `ItemFocusRing`, 9, for the rows of a flyout, which carry the `row` class), not
-clipped by the parent. It is set for `Button`, `ToggleButton`, `ListBoxItem`, `CheckBox` and
-`Slider`, and Avalonia shows it only after keyboard navigation, never after a click. A row whose
+`FocusRing` is a 2 px `AccentBrush` ring 1 px outside the control with radius + 3, a pill around a
+pill; `ItemFocusRing`, 11, for list rows and the rows of a flyout, which carry the `row` class; and
+`SwatchFocusRing`, 15, for the icon swatches. No ring is clipped by the parent. `FocusRing` is set
+for `Button`, `ToggleButton`, `CheckBox` and `Slider`, `ItemFocusRing` for `ListBoxItem`, and
+Avalonia shows a ring only after keyboard navigation, never after a click. A row whose
 highlight is inset makes the highlight its own bounds, so the ring follows it. NoPlayer's round
-transport buttons use the same ring with radius 21 and 25. A text field has no ring: its 1 px accent
+transport buttons take the same ring, a circle. A text field has no ring: its 1 px accent
 edge shows focus however it was focused, since that is where typing goes.
 
 ## Feedback
@@ -249,7 +245,7 @@ takes the list's lower edge while it shows; NoPlayer's, above the video, has no 
 An empty view says so in one line of `TextSecondaryBrush` text, without a large glyph, a frame or a
 second line: NoZip shows “Drop an archive to open it”, “No results” or “This folder is empty”. A drop
 target takes `SelectionBrush` without an outline: NoZip's list, covered by the opaque surface, 8 px
-inside its edge with radius 10; NoPlayer's playlist as a whole.
+inside its edge with radius 12; NoPlayer's playlist as a whole.
 
 NoPlayer shows banners above the video and closes info banners after a few seconds; NoZip
 shows them below the list. A one-click destructive action offers Undo in its banner.
@@ -257,7 +253,7 @@ shows them below the list. A one-click destructive action offers Undo in its ban
 ## Menus and tooltips
 
 The opaque surface with an `OverlayEdgeBrush` outline, never glass: menus and flyouts have
-radius 10 and a 4 px inset, 28 px items with radius 6 and hairline separators; tooltips have radius 7.
+radius 12 and a 4 px inset, 28 px items with radius 8 and hairline separators; tooltips have radius 12.
 Avalonia draws a pop-up in a window of its own that ends at the menu's edge, so pop-ups carry no
 shadow. NoZip's in-window password and replace cards have the same one edge and no shadow either; they
 lie on `ScrimBrush` while they cover an open archive or a new one, and on their own while the window
@@ -270,22 +266,21 @@ shows dimmed section titles.
 Every general preference sits in one Settings flyout behind `Button.icon` `SettingsButton` with
 `IconSettings`. The flyout uses the `settings` presenter class and holds rows 260 px wide; groups are
 12 px apart, without titles. Every row's content starts and ends 8 px inside the row, 13 px inside the
-flyout's edge: the label, and at the end the segments, the reading, the last swatch's edge, a key or a
-state. Opening it moves focus to the first row that can take it; Esc, a click
+flyout's edge: the label, and at the end the last swatch's edge, a key or a state; the Material
+segments fill the row between those edges. Opening it moves focus to the first row that can take it; Esc, a click
 outside or the button again closes it. A row that a system setting disables keeps its place at 40 %,
 and one line of `CaptionFontSize` `TextSecondaryBrush` text under it says why.
 
 | | NoPlayer | NoZip |
 | --- | --- | --- |
 | Place | Start of the control row, so it fits every window width; the flyout opens upward | End of the toolbar; the flyout opens downward |
-| Rows | Glass, Strength; then Keyboard shortcuts (F1), Updates, Advanced | Glass, Strength; then Updates, Advanced |
+| Rows | Material; then Keyboard shortcuts (F1), Updates, Advanced | Material; then Updates, Advanced |
 | Hidden | In the mini player and in full screen (G and F1 still work); Updates without an update service | Updates without an update service; Settings itself stays |
 
-Glass is a `Grid.settingRow` with a `Border.segments` of two `NoSegment` radio buttons, Frosted and Liquid:
-a click or Space chooses, the arrow keys move and choose, and Tab enters at the chosen one, which also
-takes focus when Settings opens. Strength is a `Grid.settingRow` with a `Slider.setting` from 0 to 100
-and its `TextBlock.reading`, the number or Off at 0; the whole row dims to 40 % while the glass is ruled
-out, and the reason line under it says why. Both are described under "Window backdrop". Updates is a
+Material is a `Border.segments.wide` of two `NoSegment` radio buttons, Normal and Glass mode, which
+share the row's width; the row has no label. A click or Space chooses, the arrow keys move and choose,
+and Tab enters at the chosen one, which also takes focus when Settings opens. While the glass is ruled
+out, Glass mode is disabled and the reason line under the row says why; see "Window backdrop". Updates is a
 `Button.row` with its state at the end in `CaptionFontSize` `TextSecondaryBrush` and an `Ellipse.badge`
 while an update waits; the gear then carries the same dot at its top right. A click or Enter closes
 Settings and opens the update window, which the update view owns.
@@ -303,10 +298,10 @@ succeeds. Keys typed in Settings go to its rows, never to the player's shortcuts
 
 ## Window backdrop
 
-An optional glass shows the blurred windows and desktop behind a main window. It uses the system
-compositor through Avalonia's window transparency: acrylic on Windows 11 (build 22000 and later) and
-the behind-window effect view on macOS. There is no blur inside the app, no refraction, no screen
-capture and no animation; dialogs stay opaque.
+Glass mode shows the blurred windows and desktop behind a main window; Normal keeps the opaque surface.
+Glass mode uses the system compositor through Avalonia's window transparency: acrylic on Windows 11
+(build 22000 and later) and the behind-window effect view on macOS. There is no blur inside the app, no
+refraction, no screen capture and no animation; dialogs stay opaque.
 
 - On Windows 11 Avalonia 11.3.23 draws its acrylic as a Gaussian blur, standard deviation 30, of what
   lies behind the window, with no tint or luminosity layer of its own; NoDesk and NoGames show the
@@ -317,92 +312,89 @@ capture and no animation; dialogs stay opaque.
   nothing else changes. The regions stay transparent, and fills, the selection and lines sit on the
   layer as on the solid surface. A video keeps its black; menus, flyouts, tooltips, cards, the drop
   layer and dialogs stay opaque.
-- Frosted and liquid share this layer, the structure and the lines; the liquid style differs in its
-  shapes only (see "Spacing, shape and size"). It does not bend light the way macOS 26's Liquid Glass
-  does.
-- Strength runs from 0, no glass, to 100, the default. The layer goes from the opaque surface at 0 to its
-  value at 100, mixed premultiplied, so the share of the desktop grows evenly with the strength: at 100
-  it lets 32 % of the desktop through in light and 30 % in dark.
-- Readability: over a black or a white desktop right under it, at every strength, the layer keeps
-  ordinary text, primary or secondary, at 4.5:1 or more, also on a field's fill, and accent text too;
-  icons, status glyphs, and accent glyphs on the selection such as a toggled button's, at 3:1 or more.
-  While the glass shows, the window holds its own `ChromeSecondaryBrush`, `TextSecondaryBrush`,
-  `GlassAccentBrush`, `DangerBrush` and `SuccessBrush`, moved toward `TextPrimaryBrush` just enough for
-  that, and a secondary tone at most 60 % of the way, so captions and placeholders still read as
-  secondary; without the glass they are removed and the theme's brushes apply. The layer's 68 % in light
-  is the least that keeps secondary text readable, and its 70 % in dark the least that keeps a field's
-  placeholder.
+- The layer is fixed: `#F9F9FB` at 86 % in light and `#121214` at 87 % in dark, a dark layer without a
+  light veil. Nothing about the desktop is read, sampled or followed. Over any desktop, black, white,
+  grey or saturated, light composes no darker than `#D4D4D4` (relative luminance 0.658) and dark no
+  lighter than `#333333` (0.033): a light window stays light over a black desktop, and a dark one dark
+  over a white desktop. Shapes are the same in both modes (see "Spacing, shape and size").
+- Readability: over a black or a white desktop right under it, the layer keeps ordinary text, primary,
+  secondary or an inactive window's title, at 4.5:1 or more, also on a field's fill, and accent text
+  too; icons, status glyphs, and accent glyphs on the selection such as a toggled button's, at 3:1 or
+  more. Any other desktop gives a ground between those two. While the glass shows, the window holds its
+  own `ChromeSecondaryBrush`, `TextSecondaryBrush`, `TextTertiaryBrush`, `GlassAccentBrush`,
+  `DangerBrush` and `SuccessBrush`, moved toward `TextPrimaryBrush` just enough for that, and a
+  secondary or tertiary tone at most 60 % of the way, so captions and placeholders still read as
+  secondary; without the glass they are removed and the theme's brushes apply.
 - `WindowBackdrop.Attach(window, opaqueBackgroundKey, settings, policy)` in the window constructor
-  requests the blur and adds the `glass` class to the window only when the strength is above 0 and the
-  platform reports a blur level; the `liquid` class follows the style alone, and `ShareStyle(window)`
-  gives it to a window the main one opens, such as Updates or NoPlayer's shortcuts. Styles under
-  `:is(Window).glass` switch accent text and glyphs to `GlassAccentBrush`, and those under
-  `:is(Window).liquid` the controls to capsules; a property they replace must be set by a style, not
-  locally.
-- Without glass the window is exactly the opaque design, in either style. That covers strength 0, full
-  screen, high contrast, Windows transparency effects turned off or macOS Reduce transparency turned
-  on, energy saver or Low Power Mode, a remote session, Windows 10, and any platform that does not
-  report a blur. On Windows it also covers a window shown by a software adapter. The adapter that
-  drives the window's monitor decides, so a hardware GPU without outputs does not count, and the
-  Microsoft Basic Render Driver (`0x1414:0x8C`) counts as software whatever its flags; there
-  Avalonia still reports acrylic, but nothing behind the window shows. When the adapters cannot be
-  read, or none drives the monitor, the capability is unknown and the glass stays off as well. The
-  adapters and their monitors are read once per process: moving the window to a monitor of another
-  adapter applies at the next activation, and a newly connected monitor or adapter after a restart.
-  A hardware adapter only allows the request; it does not guarantee that the glass is visible or how
-  much it costs. Turning it off removes the native effect (`Transparent` on Windows, `None` on macOS),
-  and the fallback background is the theme surface, never white.
-- The controls are the Glass and Strength rows in Settings (`GlassFrostedChoice`, `GlassLiquidChoice`,
-  `GlassStrengthSlider`, `GlassStrengthReading`), with `FrostedGlassReason` and `GlassSaveError` under
-  them; `BindControls(frosted, liquid, strength, reading, reason, saveError)` gives them their names,
-  state and text. The slider shows a strength at once while it moves and keeps it when a drag ends,
-  0.6 s after the last key or click on the track, when Settings closes, or when the window closes.
-  While a system setting or the platform rules the glass out, the strength is disabled and the reason
-  line, and the slider's help text for assistive technology, say why; the style stays available,
-  since the liquid shapes need no blur. Unlike the NoTools spec, which follows the system setting only,
-  the apps keep both choices so a saved one is never lost. NoPlayer's G turns the glass off and back on
-  at the last strength kept (`Preferred`). The older switch (`BindSwitch`) keeps its behaviour.
-- Saving. Each app saves in `%LOCALAPPDATA%\<App>\settings.json`, only when a choice changes:
-  `glassIntensity` (a whole number from 0 to 100) together with `frostedGlass` (whether it is above 0,
-  which earlier versions read), and `glassStyle` (`frosted` or `liquid`). On load nothing is written:
-  a saved `glassIntensity` wins; without it an earlier `frostedGlass` of false reads as 0, and anything
-  else, including a new user, as 100; a missing or unknown `glassStyle` reads as frosted. Values that
-  cannot be used are left as they are. When a save fails, the saved strength or style shows again and
-  one `CaptionFontSize` `DangerBrush` line, "Couldn't save the glass setting", stays until a save
-  succeeds. The icon choice is the `iconStyle` key of the same file (`simple`, `dot` or `pixel`;
-  anything else reads as `simple` and is left as it is). Saving one key keeps the others. While that
-  file does not exist, the app reads the file of its earlier names, `LarryPlayer` then `ClearPlayer`
-  (NoZip: `LarryZip` then `ClearArchive`): the first that exists counts, even when it cannot be read,
-  and none of them is ever changed or deleted. The first save starts from that file's keys, so a
-  choice saved under an earlier name is kept.
+  requests the blur and adds the `glass` class to the window only in Glass mode and while the platform
+  reports a blur level. Styles under `:is(Window).glass` switch accent text and glyphs to
+  `GlassAccentBrush`; a property they replace must be set by a style, not locally. Windows a main
+  window opens, such as Updates or NoPlayer's shortcuts, stay opaque.
+- Without glass the window is exactly the opaque design. That covers Normal, full screen, high
+  contrast, Windows transparency effects turned off or macOS Reduce transparency turned on, energy
+  saver or Low Power Mode, a remote session, Windows 10, and any platform that does not report a blur.
+  On Windows it also covers a window shown by a software adapter. The adapter that drives the window's
+  monitor decides, so a hardware GPU without outputs does not count, and the Microsoft Basic Render
+  Driver (`0x1414:0x8C`) counts as software whatever its flags; there Avalonia still reports acrylic,
+  but nothing behind the window shows. When the adapters cannot be read, or none drives the monitor,
+  the capability is unknown and the glass stays off as well. The adapters and their monitors are read
+  once per process: moving the window to a monitor of another adapter applies at the next activation,
+  and a newly connected monitor or adapter after a restart. A hardware adapter only allows the
+  request; it does not guarantee that the glass is visible or how much it costs. Turning it off
+  removes the native effect (`Transparent` on Windows, `None` on macOS), and the fallback background
+  is the theme surface, never white.
+- The control is the Material row in Settings: `NormalModeChoice` and `GlassModeChoice`, with
+  `GlassModeReason` and `GlassSaveError` under them; `BindChoices(normal, glass, reason, saveError)`
+  gives them their state and text. A choice applies at once and is saved. While a system setting or
+  the platform rules the glass out, on Windows 10 too, both choices still show: Glass mode is disabled,
+  Normal can still be chosen, and the reason line, also Glass mode's help text for assistive
+  technology, says why, such as "Glass mode needs Windows 11". A saved Glass mode stays chosen, dimmed,
+  and shows when the system allows it again. Unlike the NoTools spec, which follows the system setting
+  only, the apps keep the choice so a saved one is never lost. NoPlayer's G switches between the two
+  while the glass is available.
+- Saving. Each app saves in `%LOCALAPPDATA%\<App>\settings.json`, only when the user chooses:
+  `glassIntensity` 100 for Glass mode or 0 for Normal, together with `frostedGlass`, true or false,
+  which earlier versions read. On load nothing is written: a saved `glassIntensity`, a whole number
+  from 0 to 100, decides, 0 for Normal and 1 to 100 for Glass mode; without one, or with one that
+  cannot be used, an earlier `frostedGlass` of false reads as Normal and true as Glass mode; with
+  neither, including a new user, Glass mode. An earlier `glassStyle` (`frosted` or `liquid`) is neither
+  read nor changed. Values that cannot be used are left as they are. When a save fails, the previous
+  choice shows again and one `CaptionFontSize` `DangerBrush` line, "Couldn't save the glass setting",
+  stays until a save succeeds. The icon choice is the `iconStyle` key of the same file (`simple`, `dot`
+  or `pixel`; anything else reads as `simple` and is left as it is). Saving one key keeps the others.
+  While that file does not exist, the app reads the file of its earlier names, `LarryPlayer` then
+  `ClearPlayer` (NoZip: `LarryZip` then `ClearArchive`): the first that exists counts, even when it
+  cannot be read, and none of them is ever changed or deleted. The first save starts from that file's
+  keys, so a choice saved under an earlier name is kept.
 - System settings are read at start, on activation, on theme or contrast changes and, on Windows, on
   settings, power-saving and session messages; macOS picks up changes at the next activation. The
   native effect is requested only while the window is shown and not full screen; showing it again
   requests the effect with the saved choice, a minimized window keeps its request, and a closed window
   reads no more settings. The controls update only when the state changes.
 
-| Key, at strength 100 | Light | Dark |
+| Key | Light | Dark |
 | --- | --- | --- |
-| `GlassBaseBrush` | `#ADF9F9FB` (68 %) | `#B3000000` (70 %) |
-| `GlassAccentBrush` | `AccentBrush`, deepened on the layer and its plate when needed | the same |
+| `GlassBaseBrush` | `#DBF9F9FB` (`#F9F9FB` at 86 %) | `#DE121214` (`#121214` at 87 %) |
+| `GlassAccentBrush` | `AccentBrush`, deepened on the layer and the selection when needed | the same |
 
 The worst cases, with a black or a white desktop right under the window and alpha compositing in sRGB;
-at 0 the window is opaque:
+Normal is opaque:
 
-| Worst case | Light 0 | 50 | 100 | Dark 0 | 50 | 100 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Primary text on the surface | 15.20 | 10.81 | 7.25 | 14.94 | 10.99 | 7.70 |
-| Primary text on a field, or on a control under the pointer or pressed | 12.41 | 8.96 | 6.13 | 11.16 | 8.19 | 5.90 |
-| Secondary text and resting icons | 4.67 | 4.80 | 4.68 | 6.48 | 4.77 | 4.59 |
-| Placeholders on a field | 6.43 | 4.60 | 4.61 | 5.63 | 4.62 | 4.59 |
-| Accent text and folder glyphs | 5.99 | 5.26 | 5.22 | 7.32 | 6.08 | 5.90 |
-| Accent glyphs on the selection: selected folders, the current item, toggled buttons | 3.69 | 3.51 | 3.77 | 3.63 | 3.24 | 3.58 |
-| Primary text on the selection | 9.44 | 7.16 | 5.22 | 7.48 | 5.87 | 4.73 |
-| Error and success glyphs | 4.53 | 3.22 | 3.15 | 6.30 | 4.63 | 3.24 |
+| Worst case | Light, Normal | Light, Glass mode | Dark, Normal | Dark, Glass mode |
+| --- | --- | --- | --- | --- |
+| Primary text on the surface | 15.20 | 11.72 | 14.94 | 11.65 |
+| Primary text on a field, or on a control under the pointer or pressed | 12.41 | 9.67 | 11.16 | 8.57 |
+| Secondary text and resting icons | 4.67 | 4.59 | 6.48 | 5.05 |
+| Placeholders on a field | 6.43 | 5.01 | 5.63 | 4.68 |
+| An inactive window's title and window buttons | 2.47 | 4.59 | 3.69 | 4.70 |
+| Accent text and folder glyphs | 5.99 | 4.66 | 7.32 | 5.75 |
+| Accent glyphs on the selection: selected folders, the current item, toggled buttons | 3.69 | 3.05 | 3.63 | 3.02 |
+| Primary text on the selection | 9.37 | 7.60 | 7.40 | 6.11 |
+| Error and success glyphs | 4.53 | 3.49 | 6.30 | 4.91 |
 
-At 100 the chrome secondary tone becomes `#313134` in light and `#D7D7DC` in dark, `TextSecondaryBrush`
-`#3C3C3F` and `#BDBDC2`, and in light `DangerBrush` `#86413E` and `SuccessBrush` `#345E48`; the dark
-status colours keep theirs.
+In Glass mode `TextSecondaryBrush` becomes `#5C5C60` and `TextTertiaryBrush` `#5C5C5F` in light,
+`ChromeSecondaryBrush` `#B5B5BA` and `TextTertiaryBrush` `#9B9BA0` in dark; NoZip's light accent becomes
+`#7F4D03` and NoPlayer's dark accent `#B3A8E0`. The other tones keep theirs.
 
 ## Small windows
 

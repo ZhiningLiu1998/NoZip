@@ -1,9 +1,13 @@
 using System.Reflection;
 using System.Text.Json;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -430,17 +434,17 @@ public sealed class WindowBackdropTests
         session.Backdrop.Refresh();
         AssertOpaque(session);
         AssertBlurIsNotRequested(session);
-        Assert.False(session.Switch.IsEnabled);
+        Assert.False(session.GlassChoice.IsEnabled);
         Assert.True(session.Reason.IsVisible);
 
         policy.Availability = BackdropAvailability.Available;
         session.Backdrop.Refresh();
         ReportNativeBlur(session);
         Assert.True(session.Backdrop.IsActive);
-        Assert.True(session.Switch.IsEnabled);
-        Assert.True(session.Switch.IsChecked);
+        Assert.True(session.GlassChoice.IsEnabled);
+        Assert.True(session.GlassChoice.IsChecked);
         Assert.False(session.Reason.IsVisible);
-        Assert.Null(AutomationProperties.GetHelpText(session.Switch));
+        Assert.Null(AutomationProperties.GetHelpText(session.GlassChoice));
         Assert.Empty(settings.Writes);
     }
 
@@ -478,31 +482,54 @@ public sealed class WindowBackdropTests
     }
 
     [AvaloniaTheory]
-    [InlineData(BackdropAvailability.Unsupported, "Frosted glass")]
+    [InlineData(BackdropAvailability.Unsupported, "Glass mode")]
     [InlineData(BackdropAvailability.HighContrast, "contrast")]
     [InlineData(BackdropAvailability.TransparencyOff, "transparency")]
     [InlineData(BackdropAvailability.EnergySaver, "energy")]
     [InlineData(BackdropAvailability.RemoteSession, "remote")]
-    public void SystemRestrictionsExplainTheDisabledSwitchWithoutLosingPreference(
+    public void SystemRestrictionsExplainTheDisabledGlassChoiceWithoutLosingPreference(
         BackdropAvailability availability, string reason)
     {
         using var session = new BackdropWindow(new MemorySettings(true), new TestPolicy(availability));
 
         Assert.True(session.Backdrop.Preferred);
         Assert.Equal(availability, session.Backdrop.Availability);
-        Assert.False(session.Switch.IsEnabled);
-        Assert.False(session.Switch.IsChecked);
-        Assert.Equal(availability != BackdropAvailability.Unsupported, session.Switch.IsVisible);
-        Assert.Equal("Frosted glass", AutomationProperties.GetName(session.Switch));
+        Assert.False(session.GlassChoice.IsEnabled);
+        Assert.True(session.GlassChoice.IsChecked);
+        Assert.True(session.GlassChoice.IsVisible);
+        Assert.True(session.NormalChoice.IsVisible && session.NormalChoice.IsEnabled);
+        Assert.Equal("Glass mode", AutomationProperties.GetName(session.GlassChoice));
         if (availability == BackdropAvailability.EnergySaver && OperatingSystem.IsMacOS())
             reason = "Power Mode";
-        // The reason is read where the switch is: on screen while it can come back, and for assistive technology.
-        Assert.Contains(reason, AutomationProperties.GetHelpText(session.Switch) ?? "", StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(availability != BackdropAvailability.Unsupported, session.Reason.IsVisible);
-        if (availability != BackdropAvailability.Unsupported)
-            Assert.Contains(reason, session.Reason.Text ?? "", StringComparison.OrdinalIgnoreCase);
+        // Explain the unavailable choice on screen and to assistive technology.
+        Assert.Contains(reason, AutomationProperties.GetHelpText(session.GlassChoice) ?? "", StringComparison.OrdinalIgnoreCase);
+        Assert.True(session.Reason.IsVisible);
+        Assert.Contains(reason, session.Reason.Text ?? "", StringComparison.OrdinalIgnoreCase);
         AssertOpaque(session);
         AssertBlurIsNotRequested(session);
+    }
+
+    [AvaloniaFact]
+    public void ModeChoicesExposeSelectionToNativeAutomation()
+    {
+        var settings = new MemorySettings(true);
+        using var session = new BackdropWindow(settings, new TestPolicy(BackdropAvailability.Available));
+        ReportNativeBlur(session);
+        var normal = Assert.IsAssignableFrom<ISelectionItemProvider>(ControlAutomationPeer.CreatePeerForElement(session.NormalChoice));
+        var glass = Assert.IsAssignableFrom<ISelectionItemProvider>(ControlAutomationPeer.CreatePeerForElement(session.GlassChoice));
+        Assert.True(glass.IsSelected);
+        normal.Select();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(normal.IsSelected);
+        Assert.False(glass.IsSelected);
+        Assert.False(session.Backdrop.Preferred);
+        glass.Select();
+        ReportNativeBlur(session);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(glass.IsSelected);
+        Assert.False(normal.IsSelected);
+        Assert.True(session.Backdrop.Preferred);
+        Assert.Equal(new[] { false, true }, settings.Writes);
     }
 
     [AvaloniaFact]
@@ -514,8 +541,9 @@ public sealed class WindowBackdropTests
 
         Assert.False(session.Backdrop.Preferred);
         Assert.Empty(settings.Writes);
-        Assert.False(session.Switch.IsVisible);
-        Assert.False(session.Reason.IsVisible);
+        Assert.True(session.GlassChoice.IsVisible);
+        Assert.True(session.NormalChoice.IsChecked);
+        Assert.True(session.Reason.IsVisible);
         AssertOpaque(session);
         AssertBlurIsNotRequested(session);
     }
@@ -559,6 +587,72 @@ public sealed class WindowBackdropTests
         AssertOpaque(session);
     }
 
+    [AvaloniaFact]
+    public void ModeChoicesUseArrowKeysAndSkipUnavailableGlass()
+    {
+        var settings = new MemorySettings(true);
+        var policy = new TestPolicy(BackdropAvailability.Available);
+        using var session = new BackdropWindow(settings, policy);
+        ReportNativeBlur(session);
+        void Press(PhysicalKey key)
+        {
+            session.Window.KeyPressQwerty(key, RawInputModifiers.None);
+            session.Window.KeyReleaseQwerty(key, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        session.GlassChoice.Focus();
+        Press(PhysicalKey.ArrowLeft);
+        Assert.False(session.Backdrop.Preferred);
+        Assert.True(session.NormalChoice.IsChecked);
+        Assert.True(session.NormalChoice.IsTabStop);
+        Assert.False(session.GlassChoice.IsTabStop);
+        Press(PhysicalKey.ArrowRight);
+        Assert.True(session.Backdrop.Preferred);
+        Assert.True(session.GlassChoice.IsChecked);
+        Assert.Equal(new[] { false, true }, settings.Writes);
+        ReportNativeBlur(session);
+
+        policy.Availability = BackdropAvailability.HighContrast;
+        session.Backdrop.Refresh();
+        session.NormalChoice.IsChecked = true;
+        session.NormalChoice.Focus();
+        Press(PhysicalKey.ArrowRight);
+        Assert.False(session.Backdrop.Preferred);
+        Assert.True(session.NormalChoice.IsFocused);
+        Assert.Equal(new[] { false, true, false }, settings.Writes);
+        policy.Availability = BackdropAvailability.Available;
+        session.Backdrop.Refresh();
+        Assert.False(session.Backdrop.Preferred);
+        Assert.True(session.GlassChoice.IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public void AFailedChoiceSaveRestoresTheSelectedOptionAndShowsARetryableError()
+    {
+        using var directory = new SettingsDirectory();
+        Directory.CreateDirectory(directory.Path);
+        using var session = new BackdropWindow(
+            new BackdropSettingsFile(directory.Path), new TestPolicy(BackdropAvailability.Available));
+
+        session.NormalChoice.IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(session.Backdrop.Preferred);
+        Assert.True(session.GlassChoice.IsChecked);
+        Assert.False(session.NormalChoice.IsChecked);
+        Assert.True(session.SaveError.IsVisible);
+        Assert.False(string.IsNullOrWhiteSpace(session.SaveError.Text));
+
+        Directory.Delete(directory.Path);
+        session.NormalChoice.IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(session.Backdrop.Preferred);
+        Assert.True(session.NormalChoice.IsChecked);
+        Assert.False(session.GlassChoice.IsChecked);
+        Assert.False(session.SaveError.IsVisible);
+        Assert.Equal(0, new BackdropSettingsFile(directory.Path).LoadIntensity());
+    }
+
     private static void AssertOpaque(BackdropWindow session)
     {
         Dispatcher.UIThread.RunJobs();
@@ -594,16 +688,20 @@ public sealed class WindowBackdropTests
     private sealed class BackdropWindow : IDisposable
     {
         public Window Window { get; } = new() { Width = 320, Height = 240 };
-        public ToggleButton Switch { get; } = new();
+        public RadioButton NormalChoice { get; } = new() { GroupName = "Mode", Content = "Normal" };
+        public RadioButton GlassChoice { get; } = new() { GroupName = "Mode", Content = "Glass mode" };
         public TextBlock Reason { get; } = new();
+        public TextBlock SaveError { get; } = new() { Text = "Couldn't save the glass setting" };
         public WindowBackdrop Backdrop { get; }
 
         public BackdropWindow(IBackdropSettings? settings, IBackdropPolicy policy)
         {
             Window.Resources["BackdropTestSurface"] = new SolidColorBrush(Color.Parse("#141416"));
-            Window.Content = new StackPanel { Children = { Switch, Reason } };
+            Window.Content = new StackPanel { Children = { NormalChoice, GlassChoice, Reason, SaveError } };
+            AutomationProperties.SetName(NormalChoice, "Normal");
+            AutomationProperties.SetName(GlassChoice, "Glass mode");
             Backdrop = WindowBackdrop.Attach(Window, "BackdropTestSurface", settings, policy);
-            Backdrop.BindSwitch(Switch, Reason);
+            Backdrop.BindChoices(NormalChoice, GlassChoice, Reason, SaveError);
             Window.Show();
             Dispatcher.UIThread.RunJobs();
         }
