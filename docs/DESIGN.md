@@ -53,8 +53,8 @@ nothing outside their own package.
 | `FillPressedBrush` | `#0A1C1C1E` | `#0AF2F2F7` | Pressed, 4 % of the text colour, lighter than hover |
 | `FillSelectedBrush` | `#141C1C1E` | `#1AF2F2F7` | Keycaps |
 | `ControlFillBrush` | `#1A1C1C1E` | `#1AF2F2F7` | A field that has focus, and a card's field, such as NoZip's password: the text colour over the surface, no outline |
-| `SelectionBrush` | `AccentBrush` at 32 % | `AccentBrush` at 34 % | Selected rows, the chosen segment, drop targets; on the solid surface NoPlayer `#C4BED4` and `#504C60`, NoZip `#CFBEA5` and `#5B4C3B` |
-| `AccentBrush` | NoPlayer `#615193`, NoZip `#845002` | NoPlayer `#B0A4DF`, NoZip `#D2A473` | The one accent: primary button, switches that are on, slider and progress fills, focus ring, text actions, checkmarks, toggled glyphs, folders, the current item |
+| `SelectionBrush` | `AccentBrush` at 32 % | `AccentBrush` at 34 % | Selected rows, icon toggles that are on, the chosen segment, drop targets; on the solid surface NoPlayer `#C4BED4` and `#504C60`, NoZip `#CFBEA5` and `#5B4C3B` |
+| `AccentBrush` | NoPlayer `#615193`, NoZip `#845002` | NoPlayer `#B0A4DF`, NoZip `#D2A473` | The one accent: primary button, selected text in fields, switches that are on, slider and progress fills, focus ring, text actions, checkmarks, toggled glyphs, folders, the current item |
 | `OnAccentBrush` | `#FFFFFF` | `#141414` | Text and thumbs on the accent |
 | `DangerBrush` | `#A14A46` | `#D98A86` | Error glyphs and messages |
 | `SuccessBrush` | `#3F7A5A` | `#7FB08F` | Success glyph |
@@ -116,10 +116,10 @@ there, and the chrome secondary tone of placeholders 5.6:1.
   while it shows and otherwise over the footer; and between menu groups. NoPlayer draws none: its
   playlist's title row is not a column header, and the playlist meets the full-width control bar over
   part of its width only.
-- No fill on a control at rest, except the primary button, the selection, a field that has focus or
-  that a card asks for, and slider, progress and switch tracks. Push, choice and icon buttons, toggles
-  that are on, menu items, header cells, and NoZip's search and path fields are their glyph or text
-  until the pointer is over them or presses them.
+- No fill on a control at rest, except the primary button, the selection (which icon toggles that are
+  on also take), a field that has focus or that a card asks for, and slider, progress and switch tracks.
+  Push, choice and icon buttons, menu items, header cells, and NoZip's search and path fields are their
+  glyph or text until the pointer is over them or presses them.
 - One edge per shape, and none on a control at rest. A menu, flyout, tooltip or in-window card is the
   opaque surface with one `OverlayEdgeBrush` edge, deeper than a separator so it still shows where it
   ends over the same surface, without a shadow. A field with a fill is that fill; the other lines are
@@ -210,8 +210,8 @@ already has a glyph reuses it.
 | --- | --- |
 | Hover, pressed | `FillHoverBrush`, `FillPressedBrush`, push buttons included; a field with a fill keeps it |
 | Selected row | `SelectionBrush`, also under the pointer; hover never covers the selection |
-| Toggled icon button | No fill; glyph in `AccentBrush` (`GlassAccentBrush` on glass); hover and press as any icon button |
-| Field | A card's field `ControlFillBrush`; NoZip's search and path fields (`TextBox.field.bare`) none at rest and `FillHoverBrush` under the pointer; with focus `ControlFillBrush` and a 1 px `AccentBrush` edge |
+| Toggled icon button | `SelectionBrush`, also under the pointer and while pressed, with the glyph in `AccentBrush` (`GlassAccentBrush` on glass) |
+| Field | A card's field `ControlFillBrush`; NoZip's search and path fields (`TextBox.field.bare`) none at rest and `FillHoverBrush` under the pointer; with focus `ControlFillBrush` and a 1 px `AccentBrush` edge; selected text `OnAccentBrush` on `AccentBrush` |
 | Switch | Track `TrackBrush` with a `ThumbBrush` thumb; on: `AccentBrush` track, `OnAccentBrush` thumb |
 | Segmented control | No track; the choices take hover and press, and the chosen one `SelectionBrush` |
 | Slider | 4 px `TrackBrush` pill with the value in `AccentBrush`; 12 px thumb, `AccentBrush` in light, `ThumbBrush` in dark |
@@ -325,12 +325,13 @@ capture and no animation; dialogs stay opaque.
   it lets 32 % of the desktop through in light and 30 % in dark.
 - Readability: over a black or a white desktop right under it, at every strength, the layer keeps
   ordinary text, primary or secondary, at 4.5:1 or more, also on a field's fill, and accent text too;
-  icons, status glyphs and the accent glyph of a toggled button at 3:1 or more. While the glass
-  shows, the window holds its own `ChromeSecondaryBrush`, `TextSecondaryBrush`, `GlassAccentBrush`,
-  `DangerBrush` and `SuccessBrush`, moved toward `TextPrimaryBrush` just enough for that, and a
-  secondary tone at most 60 % of the way, so captions and placeholders still read as secondary; without
-  the glass they are removed and the theme's brushes apply. The layer's 68 % in light is the least that
-  keeps secondary text readable, and its 70 % in dark the least that keeps a field's placeholder.
+  icons, status glyphs, and accent glyphs on the selection such as a toggled button's, at 3:1 or more.
+  While the glass shows, the window holds its own `ChromeSecondaryBrush`, `TextSecondaryBrush`,
+  `GlassAccentBrush`, `DangerBrush` and `SuccessBrush`, moved toward `TextPrimaryBrush` just enough for
+  that, and a secondary tone at most 60 % of the way, so captions and placeholders still read as
+  secondary; without the glass they are removed and the theme's brushes apply. The layer's 68 % in light
+  is the least that keeps secondary text readable, and its 70 % in dark the least that keeps a field's
+  placeholder.
 - `WindowBackdrop.Attach(window, opaqueBackgroundKey, settings, policy)` in the window constructor
   requests the blur and adds the `glass` class to the window only when the strength is above 0 and the
   platform reports a blur level; the `liquid` class follows the style alone, and `ShareStyle(window)`
@@ -394,7 +395,8 @@ at 0 the window is opaque:
 | Primary text on a field, or on a control under the pointer or pressed | 12.41 | 8.96 | 6.13 | 11.16 | 8.19 | 5.90 |
 | Secondary text and resting icons | 4.67 | 4.80 | 4.68 | 6.48 | 4.77 | 4.59 |
 | Placeholders on a field | 6.43 | 4.60 | 4.61 | 5.63 | 4.62 | 4.59 |
-| Accent text, folder glyphs and the glyphs of toggled buttons | 5.99 | 5.26 | 5.22 | 7.32 | 6.08 | 5.90 |
+| Accent text and folder glyphs | 5.99 | 5.26 | 5.22 | 7.32 | 6.08 | 5.90 |
+| Accent glyphs on the selection: selected folders, the current item, toggled buttons | 3.69 | 3.51 | 3.77 | 3.63 | 3.24 | 3.58 |
 | Primary text on the selection | 9.44 | 7.16 | 5.22 | 7.48 | 5.87 | 4.73 |
 | Error and success glyphs | 4.53 | 3.22 | 3.15 | 6.30 | 4.63 | 3.24 |
 

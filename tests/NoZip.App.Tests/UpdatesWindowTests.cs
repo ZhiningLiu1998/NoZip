@@ -17,6 +17,7 @@ public sealed class UpdatesWindowTests
 {
     [AvaloniaTheory]
     [InlineData(UpdatePhase.Idle, "Check for updates", "check")]
+    [InlineData(UpdatePhase.Current, "Check for updates", "check")]
     [InlineData(UpdatePhase.Available, "Download", "download")]
     [InlineData(UpdatePhase.Failed, "Try again", "check")]
     public void TheActionMatchesTheCurrentUpdateStep(UpdatePhase phase, string label, string operation)
@@ -25,6 +26,9 @@ public sealed class UpdatesWindowTests
         using var view = new View(service);
         var step = Control<Button>(view.Window, "StepButton");
         Assert.Equal(label, step.Content);
+        Assert.True(step.IsVisible);
+        if (phase is UpdatePhase.Idle or UpdatePhase.Current)
+            Assert.Contains("primary", step.Classes);
         Click(step);
         Assert.Equal(new[] { operation }, service.Calls);
         Assert.True(view.Window.IsVisible);
@@ -114,10 +118,19 @@ public sealed class UpdatesWindowTests
         using var view = new View(service);
         var cancel = Control<Button>(view.Window, "CancelButton");
         Assert.True(cancel.IsVisible);
-        Assert.False(Control<Button>(view.Window, "StepButton").IsEnabled);
+        Assert.False(Control<Button>(view.Window, "StepButton").IsVisible);
+        Assert.False(Control<Button>(view.Window, "RestartButton").IsVisible);
         Click(cancel);
         Assert.Equal(new[] { "cancel" }, service.Calls);
         Assert.True(view.Window.IsVisible);
+        service.Publish(Snapshot(phase == UpdatePhase.Checking ? UpdatePhase.Idle : UpdatePhase.Available));
+        Flush();
+        Assert.False(cancel.IsVisible);
+        var next = Control<Button>(view.Window, "StepButton");
+        Assert.True(next.IsVisible);
+        Assert.True(next.IsEnabled);
+        Click(next);
+        Assert.Equal(new[] { "cancel", phase == UpdatePhase.Checking ? "check" : "download" }, service.Calls);
     }
 
     [AvaloniaFact]

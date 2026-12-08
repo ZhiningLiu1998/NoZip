@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
@@ -134,6 +135,84 @@ public sealed class ArchiveCreationWindowTests
             Assert.Equal(destination, Control<TextBox>(window, "SaveAsBox").Text);
             Assert.Contains("canceled", Control<TextBlock>(window, "StatusText").Text);
             Assert.False(File.Exists(destination));
+        });
+    }
+
+    [AvaloniaTheory]
+    [InlineData("ExtractAllButton", 480, 380)]
+    [InlineData("ExtractAllButton", 940, 600)]
+    [InlineData("ExtractSelectedButton", 480, 380)]
+    [InlineData("ExtractSelectedButton", 940, 600)]
+    [InlineData("TestButton", 940, 600)]
+    [InlineData("CreateButton", 480, 380)]
+    [InlineData("CreateButton", 940, 600)]
+    public async Task RepeatedStartClickDoesNotCancelTheOperation(string startName, int width, int height)
+    {
+        using var fixture = new ArchiveFixture();
+        var input = Path.Combine(fixture.Root, "input.txt");
+        File.WriteAllText(input, "source");
+        var operationToken = CancellationToken.None;
+        var service = new TestArchiveService
+        {
+            Extract = async (request, _, token) =>
+            {
+                operationToken = token;
+                await Task.Delay(Timeout.Infinite, token);
+                return new ExtractionResult(0, 0, request.Destination);
+            },
+            Create = async (request, _, token) =>
+            {
+                operationToken = token;
+                await Task.Delay(Timeout.Infinite, token);
+                return new CreationResult(request.Destination, 0, 0);
+            },
+            Verify = async (path, _, _, token) =>
+            {
+                operationToken = token;
+                await Task.Delay(Timeout.Infinite, token);
+                return new VerificationResult(path, 0, 0);
+            }
+        };
+        await InWindow(service, async window =>
+        {
+            window.Width = width;
+            window.Height = height;
+            if (startName == "CreateButton")
+            {
+                Click(window, "NewArchiveButton");
+                await Drop(window, input);
+            }
+            else
+            {
+                await window.OpenArchiveAsync(fixture.ArchivePath);
+                Type(window, "DestinationBox", fixture.Destination);
+                if (startName == "ExtractSelectedButton")
+                    Click(window, Row(window, "readme.txt"));
+            }
+            Dispatcher.UIThread.RunJobs();
+            var start = Control<Button>(window, startName);
+            var original = start.TranslatePoint(new Point(start.Bounds.Width / 2, start.Bounds.Height / 2), window);
+            Assert.NotNull(original);
+            Click(window, start);
+            var cancel = Control<Button>(window, "CancelButton");
+            await Until(() => cancel.IsEffectivelyVisible && operationToken.CanBeCanceled,
+                "The operation did not expose its cancel action.");
+            Dispatcher.UIThread.RunJobs();
+            var location = cancel.TranslatePoint(default, window);
+            Assert.NotNull(location);
+            var cancelBounds = new Rect(location.Value, cancel.Bounds.Size);
+            Assert.True(new Rect(window.ClientSize).Contains(cancelBounds),
+                $"Cancel leaves the {width}×{height} window: {cancelBounds}.");
+            Assert.False(cancelBounds.Contains(original.Value),
+                $"Cancel replaced the previous start target at {original.Value}: {cancelBounds}.");
+            window.MouseMove(original.Value);
+            window.MouseDown(original.Value, MouseButton.Left);
+            window.MouseUp(original.Value, MouseButton.Left);
+            Assert.False(operationToken.IsCancellationRequested, "The second start click canceled the operation.");
+            Click(window, cancel);
+            await Until(() => operationToken.IsCancellationRequested && !cancel.IsVisible,
+                "The visible Cancel action did not finish the operation.");
+            Assert.True(start.IsEffectivelyVisible && start.IsEffectivelyEnabled);
         });
     }
 

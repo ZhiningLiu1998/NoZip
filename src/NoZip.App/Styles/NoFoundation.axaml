@@ -21,8 +21,8 @@
           <SolidColorBrush x:Key="TextTertiaryBrush" Color="#9B9BA0" />
           <SolidColorBrush x:Key="ChromeSecondaryBrush" Color="#4A4A4E" />
           <!-- Every fill is the primary text colour over the surface, so it is the surface's own material, opaque or
-               glass: hover, press (lighter than hover) and on for transparent controls; the control fill, without
-               an outline, for text buttons and fields. -->
+               glass: hover and press (lighter than hover) for transparent controls, and keycaps; the control fill,
+               without an outline, for fields. -->
           <SolidColorBrush x:Key="FillHoverBrush" Color="#0F1C1C1E" />
           <SolidColorBrush x:Key="FillPressedBrush" Color="#0A1C1C1E" />
           <SolidColorBrush x:Key="FillSelectedBrush" Color="#141C1C1E" />
@@ -522,7 +522,14 @@
     <Setter Property="FocusAdorner" Value="{StaticResource ItemFocusRing}" />
   </Style>
 
-  <!-- Icon buttons: 32 px (28 small), transparent until hovered; toggles show the accent glyph. Glyphs at rest
+  <!-- Selected text is drawn as on the primary button. Fluent's theme sets no selection foreground, and the field's
+       own text colour hardly reads on the accent. -->
+  <Style Selector="TextBox">
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource OnAccentBrush}" />
+  </Style>
+
+  <!-- Icon buttons: 32 px (28 small), transparent until hovered; a toggle that is on is selected. Glyphs at rest
        use the chrome secondary tone, which reads on the surface, solid or glass. -->
   <Style Selector="Button.icon, ToggleButton.icon">
     <Setter Property="Width" Value="32" />
@@ -552,22 +559,15 @@
     <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
-  <!-- A toggle that is on keeps no fill of its own: its glyph turns accent, and hover and press show as on any icon
-       button. -->
+  <!-- A toggle that is on shows the selection with its glyph in the accent, as a selected row; after the hover and
+       press styles, so neither covers it. The fill tells on from off where the glass accent comes close to the
+       resting glyph. -->
   <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-  </Style>
-  <Style Selector="ToggleButton.icon:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource FillHoverBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-  </Style>
-  <Style Selector="ToggleButton.icon:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
   <!-- On glass the accent of text and glyphs is the one drawn for the glass (GlassAccentBrush), legible over any
-       desktop on the surface. -->
+       desktop on the surface and on the selection. -->
   <Style Selector=":is(Window).glass ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GlassAccentBrush}" />
   </Style>

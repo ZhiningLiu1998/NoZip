@@ -842,6 +842,12 @@ public partial class MainWindow : Window
         OperationProgress.IsVisible = true;
         CancelButton.IsEnabled = true;
         CancelButton.IsVisible = true;
+        // Started from Extract all or Create, which a click focuses, the pointer may still rest there: Cancel stands
+        // beside that button's empty place, as a button next to it would, so a second click lands on nothing.
+        // Otherwise its text ends on the window edge, as in the markup.
+        CancelButton.Margin = _focusBeforeOperation is { } start && (start == ExtractAllButton || start == CreateButton)
+            ? new Thickness(12, 0, start.Bounds.Width + 8, 0)
+            : new Thickness(12, 0, -10, 0);
         UpdateCommands();
         return _operation.Token;
     }

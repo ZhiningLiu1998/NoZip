@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -169,7 +170,14 @@ public partial class UpdatesWindow : Window
         DownloadProgress.Value = state.ProgressPercent ?? 0;
         PercentText.Text = downloading && state.ProgressPercent is { } percent ? percent + "%" : null;
 
-        CancelButton.IsVisible = state.Phase is UpdatePhase.Checking or UpdatePhase.Downloading;
+        // While a check or a download runs, its progress and Cancel replace the step button. Cancel keeps the place
+        // it has beside the button, so a repeated click on the button lands on nothing.
+        var busy = state.Phase is UpdatePhase.Checking or UpdatePhase.Downloading;
+        if (!busy)
+            CancelButton.Margin = default;
+        else if (StepButton.IsVisible && StepButton.Bounds.Width > 0)
+            CancelButton.Margin = new Thickness(0, 0, StepButton.Bounds.Width + ActionRow.Spacing, 0);
+        CancelButton.IsVisible = busy;
 
         var restart = state.Phase is UpdatePhase.Ready or UpdatePhase.Installing ||
                       (state.Phase == UpdatePhase.Failed && state.CanInstall);
@@ -182,24 +190,21 @@ public partial class UpdatesWindow : Window
         // Restart to update takes the step button's place; focus does not pass to it by itself.
         if (restart && StepButton.IsFocused)
             FocusManager?.ClearFocus();
-        StepButton.IsVisible = !restart;
+        StepButton.IsVisible = !restart && !busy;
         if (restart)
             return;
-        var (step, label, primary, enabled) = NextStep(state);
+        var (step, label, enabled) = NextStep(state);
         _step = step;
         StepButton.Content = label;
-        StepButton.Classes.Set("primary", primary);
-        StepButton.Classes.Set("push", !primary);
         StepButton.IsEnabled = enabled;
     }
 
-    // Download is the primary action once a newer version is known; checking is not.
-    private static (Step Step, string Label, bool Primary, bool Enabled) NextStep(UpdateSnapshot state) => state.Phase switch
+    private static (Step Step, string Label, bool Enabled) NextStep(UpdateSnapshot state) => state.Phase switch
     {
-        UpdatePhase.Available or UpdatePhase.Downloading => (Step.Download, "Download", true, state.CanDownload),
-        UpdatePhase.Failed when state.CanDownload => (Step.Download, "Try again", true, true),
-        UpdatePhase.Failed => (Step.Check, "Try again", false, state.CanCheck),
-        _ => (Step.Check, "Check for updates", false, state.CanCheck)
+        UpdatePhase.Available or UpdatePhase.Downloading => (Step.Download, "Download", state.CanDownload),
+        UpdatePhase.Failed when state.CanDownload => (Step.Download, "Try again", true),
+        UpdatePhase.Failed => (Step.Check, "Try again", state.CanCheck),
+        _ => (Step.Check, "Check for updates", state.CanCheck)
     };
 
     private enum Step

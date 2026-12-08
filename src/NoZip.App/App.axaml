@@ -111,7 +111,8 @@
     <Style Selector="TextBox.field ContentPresenter > Button:pressed /template/ ContentPresenter, TextBox.field ContentPresenter > ToggleButton:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     </Style>
-    <!-- The reveal button, while on, is its accent glyph alone, as toggled icon buttons. -->
+    <!-- The reveal button, while on, shows Fluent's hide glyph in the accent; the glyph tells the state, so it takes
+         no fill. -->
     <Style Selector="TextBox.field ContentPresenter > ToggleButton:checked PathIcon">
       <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>

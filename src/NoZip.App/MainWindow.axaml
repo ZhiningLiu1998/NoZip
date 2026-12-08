@@ -1002,7 +1002,8 @@
               </ProgressBar.Resources>
             </ProgressBar>
             <!-- At the end of the row, in the actions' place: its text, not its hover shape, ends on the window
-                 edge. -->
+                 edge. After a click on Extract all or Create it stands beside that button's empty place instead
+                 (BeginOperation). -->
             <Button Name="CancelButton" Grid.Column="2" Classes="push" Content="Cancel" Margin="12,0,-10,0"
                     IsVisible="False"
                     AutomationProperties.AutomationId="CancelButton"

@@ -5,7 +5,8 @@ param(
     [string] $ScriptCommit = '',
     [string] $ExpectedPackageCommit = '',
     [string] $PackageRunId = '',
-    [switch] $CheckBackdrop
+    [switch] $CheckBackdrop,
+    [ValidateSet('full', 'icons')][string] $Scenario = 'full'
 )
 
 Set-StrictMode -Version Latest
@@ -15,6 +16,9 @@ if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
 }
 if (![Environment]::UserInteractive) {
     throw 'This smoke test requires an interactive Windows desktop session.'
+}
+if ($CheckBackdrop -and $Scenario -ne 'full') {
+    throw 'Backdrop comparison requires the full scenario.'
 }
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase, System.Drawing
@@ -132,6 +136,7 @@ $report = [ordered]@{
         ScriptCommit = $ScriptCommit
         ExpectedPackageCommit = $ExpectedPackageCommit
         PackageRunId = $PackageRunId
+        Scenario = $Scenario
     }
     package = [IO.Path]::GetFileName($PackagePath)
     provenance = [ordered]@{
@@ -643,6 +648,7 @@ try {
     $report['icons'] = Invoke-AppIconChecks -AutomationRoot $script:automation -AppName NoZip `
         -EvidenceDirectory (Join-Path $EvidenceDirectory 'icons') `
         -CaptureWindow {param($name) Save-Window $name}
+    if ($Scenario -eq 'full') {
     $report.nativeWindowFailures = [Collections.Generic.List[object]]::new()
     foreach ($windowCheck in @(
         @{ name = 'windowStates'; command = 'Test-WindowStateTransitions' },
@@ -804,6 +810,7 @@ try {
             -ExpectOpaque:($report.backdropStatus -eq 'unsupported')
     }
     Assert-NativeWindowChecks $report.nativeWindowFailures
+    }
     $report.status = 'passed'
 }
 catch {
