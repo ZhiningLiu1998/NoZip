@@ -44,9 +44,9 @@
   <Application.Styles>
     <StyleInclude Source="/Styles/NoFoundation.axaml" />
 
-    <!-- Text fields: the control fill without an outline, as push buttons; an accent line while the field has focus.
-         Disabled fields keep that look at 40 %. Placeholders and the search glyph use the chrome secondary tone,
-         which keeps 4.5:1 on the fill. -->
+    <!-- Text fields: the control fill without an outline; an accent line while the field has focus. Disabled fields
+         keep that look at 40 %. Placeholders and the search glyph use the chrome secondary tone, which keeps 4.5:1 on
+         the fill. -->
     <Style Selector="TextBox.field">
       <Setter Property="MinHeight" Value="32" />
       <Setter Property="Height" Value="32" />
@@ -75,6 +75,17 @@
       <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
       <Setter Property="Opacity" Value="0.4" />
     </Style>
+    <!-- Bar fields (search, destination, Save as) show only their glyph and text at rest; the hover fill, then the
+         focused field's fill and accent line above, show where to type. -->
+    <Style Selector="TextBox.field.bare">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.field.bare:pointerover:not(:focus) /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource FillHoverBrush}" />
+    </Style>
+    <Style Selector="TextBox.field.bare:disabled /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
     <Style Selector="TextBox.field /template/ TextBlock#PART_Watermark, TextBox.field /template/ TextBlock#PART_FloatingWatermark">
       <Setter Property="Foreground" Value="{DynamicResource ChromeSecondaryBrush}" />
     </Style>
@@ -100,12 +111,7 @@
     <Style Selector="TextBox.field ContentPresenter > Button:pressed /template/ ContentPresenter, TextBox.field ContentPresenter > ToggleButton:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     </Style>
-    <Style Selector="TextBox.field ContentPresenter > ToggleButton:checked /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource FillSelectedBrush}" />
-    </Style>
-    <Style Selector="TextBox.field ContentPresenter > ToggleButton:checked:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
-    </Style>
+    <!-- The reveal button, while on, is its accent glyph alone, as toggled icon buttons. -->
     <Style Selector="TextBox.field ContentPresenter > ToggleButton:checked PathIcon">
       <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>

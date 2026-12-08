@@ -35,7 +35,7 @@ nothing outside their own package.
 | | NoPlayer | NoZip |
 | --- | --- | --- |
 | Theme | Dark only; a video plays on black | Follows the Windows light or dark setting, including live changes; the title bar follows |
-| Layout | Brand row, then video above a control bar that never covers it; play is centered on the window | Brand row, toolbar, file list, status banner, extraction footer. New archive shows the items to add in the list area and Save as in the footer; Close (Esc) returns to the open archive. |
+| Layout | Brand row, then video above a control bar that never covers it; play is centered on the window | Brand row, toolbar, file list, status banner, and a footer of two rows: where the output goes, with the option that changes it, then the summary with the actions, which a running task's progress and Cancel replace. New archive shows the items to add in the list area, and Save as, Advanced and Create in the footer; Close (Esc) returns to the open archive. |
 | Small windows | Narrow below 600 px; mini player that stays on top | Compact below 640 px; minimum 480 × 380 |
 
 ## Color
@@ -51,8 +51,8 @@ nothing outside their own package.
 | `TextTertiaryBrush` | `#9B9BA0` | `#76767B` | Inactive window titles only |
 | `FillHoverBrush` | `#0F1C1C1E` | `#0FF2F2F7` | Hover, 6 % of the text colour |
 | `FillPressedBrush` | `#0A1C1C1E` | `#0AF2F2F7` | Pressed, 4 % of the text colour, lighter than hover |
-| `FillSelectedBrush` | `#141C1C1E` | `#1AF2F2F7` | Toggled icon buttons, keycaps |
-| `ControlFillBrush`, `ControlFillHoverBrush`, `ControlFillPressedBrush` | `#1A1C1C1E`, `#241C1C1E`, `#0F1C1C1E` | `#1AF2F2F7`, `#24F2F2F7`, `#0FF2F2F7` | Push buttons, choice buttons and fields: the text colour over the surface, no outline |
+| `FillSelectedBrush` | `#141C1C1E` | `#1AF2F2F7` | Keycaps |
+| `ControlFillBrush` | `#1A1C1C1E` | `#1AF2F2F7` | A field that has focus, and a card's field, such as NoZip's password: the text colour over the surface, no outline |
 | `SelectionBrush` | `AccentBrush` at 32 % | `AccentBrush` at 34 % | Selected rows, the chosen segment, drop targets; on the solid surface NoPlayer `#C4BED4` and `#504C60`, NoZip `#CFBEA5` and `#5B4C3B` |
 | `AccentBrush` | NoPlayer `#615193`, NoZip `#845002` | NoPlayer `#B0A4DF`, NoZip `#D2A473` | The one accent: primary button, switches that are on, slider and progress fills, focus ring, text actions, checkmarks, toggled glyphs, folders, the current item |
 | `OnAccentBrush` | `#FFFFFF` | `#141414` | Text and thumbs on the accent |
@@ -68,9 +68,9 @@ hue and every contrast stays as it was. Contrast, as in NoTools: text on the sel
 7.52 dark in NoPlayer, 9.44 and 7.48 in NoZip; the accent with its foreground 6.76 and 8.09 in NoPlayer,
 6.71 and 8.16 in NoZip; secondary text on content 4.67 and 6.48. The primary button is 88 % opaque under
 the pointer. Every fill is the text colour, or for the selection the accent, laid over the surface, so
-over the glass it is the surface's own material. At rest the control fill stands 1.22:1 (light) and
-1.34:1 (dark) from the solid surface; text on it, at rest, under the pointer or pressed, keeps at least
-11.4:1 and 9.8:1 there, and the chrome secondary tone of placeholders and chevrons 5.6:1.
+over the glass it is the surface's own material. The control fill, which only fields take, stands
+1.22:1 (light) and 1.34:1 (dark) from the solid surface; text on it keeps at least 12.4:1 and 11.1:1
+there, and the chrome secondary tone of placeholders 5.6:1.
 
 ## Type
 
@@ -92,7 +92,8 @@ over the glass it is the surface's own material. At rest the control fill stands
 - Spacing on a 4 px grid (4, 8, 12, 16, 24, 32). A main window's content edge is 16 px from the
   window's edge, 12 px in small windows. The first and last visible marks of every band and row lie on
   it: a filled control by its fill, a transparent one by its glyph or text, with the hover shape
-  reaching past (6 px for icon buttons, 4 px for small ones, 8 px for rows). Dialogs are 24 px inside on
+  reaching past (6 px for icon buttons, 4 px for small ones, 10 px for push buttons, 8 px for rows).
+  Dialogs are 24 px inside on
   every side, with 16 px between blocks and 24 px above the buttons at the end. A few insets are set
   so text lines up with a glyph edge, such as 10 px between a 20 px icon and its text.
 - No visible right angle: every shape that stands on its own is rounded. `ControlCornerRadius` 7
@@ -115,12 +116,15 @@ over the glass it is the surface's own material. At rest the control fill stands
   while it shows and otherwise over the footer; and between menu groups. NoPlayer draws none: its
   playlist's title row is not a column header, and the playlist meets the full-width control bar over
   part of its width only.
+- No fill on a control at rest, except the primary button, the selection, a field that has focus or
+  that a card asks for, and slider, progress and switch tracks. Push, choice and icon buttons, toggles
+  that are on, menu items, header cells, and NoZip's search and path fields are their glyph or text
+  until the pointer is over them or presses them.
 - One edge per shape, and none on a control at rest. A menu, flyout, tooltip or in-window card is the
   opaque surface with one `OverlayEdgeBrush` edge, deeper than a separator so it still shows where it
-  ends over the same surface, without a shadow. Push buttons and fields are
-  their fill; the other lines are a focused field's accent edge, the keyboard focus ring, separators
-  and an unchecked check box. Nothing is framed twice: no card inside a card and no plate under a
-  preview.
+  ends over the same surface, without a shadow. A field with a fill is that fill; the other lines are
+  a focused field's accent edge, the keyboard focus ring, separators and an unchecked check box.
+  Nothing is framed twice: no card inside a card and no plate under a preview.
 - Straight on purpose: the full-width lines of NoZip's list, its column header and lower edge; the
   media picture, which is never cropped; rows cut by a scroll edge; system-owned UI such as file pickers and native
   caption buttons; and windows that are maximized or full screen, whose edges are the screen's.
@@ -144,7 +148,8 @@ over the glass it is the surface's own material. At rest the control fill stands
   title bar. A window region is not used: it turns off the frame Windows draws, and Avalonia's
   composited windows cannot paint a caption in its place.
 - Icon buttons 32 px, small icon buttons 28 px, both with 20 px icons. Push and primary buttons 32 px
-  high, at least 80 px wide, 16 px side padding. Text actions 28 px high. List rows 32 px, menu
+  high; push buttons as wide as their content with 10 px side padding, primary buttons at least 80 px
+  wide with 16 px. Text actions 28 px high. List rows 32 px, menu
   items 28 px, settings rows at least 36 px with a 38 × 22 switch, a 26 px segmented control or a 112 px slider
   and its 30 px reading; the icon row under Advanced is 48.
 - Brand row, as in NoTools: the main window's first line, under the title bar and never on the
@@ -156,7 +161,8 @@ over the glass it is the surface's own material. At rest the control fill stands
   the app name is not shown twice; a native title bar (Windows 11, macOS) keeps the system's
   window title, a platform difference. `Window.Title` and `Icon` still name the window to the
   system. In both apps the icon lies on the content edge, as the outer glyphs of the banners and
-  NoPlayer's control bar and the first button of NoZip's toolbar: 16 px, 12 in small windows.
+  NoPlayer's control bar and the first button of NoZip's toolbar, by its fill while Open is the
+  primary action and otherwise by its glyph: 16 px, 12 in small windows.
 
 ## App icons
 
@@ -202,9 +208,10 @@ already has a glyph reuses it.
 
 | State | Look |
 | --- | --- |
-| Hover, pressed | `FillHoverBrush`, `FillPressedBrush`; push buttons `ControlFillHoverBrush`, `ControlFillPressedBrush`; a field keeps its fill |
+| Hover, pressed | `FillHoverBrush`, `FillPressedBrush`, push buttons included; a field with a fill keeps it |
 | Selected row | `SelectionBrush`, also under the pointer; hover never covers the selection |
-| Toggled icon button | `FillSelectedBrush`, glyph in `AccentBrush` (`GlassAccentBrush` on glass) |
+| Toggled icon button | No fill; glyph in `AccentBrush` (`GlassAccentBrush` on glass); hover and press as any icon button |
+| Field | A card's field `ControlFillBrush`; NoZip's search and path fields (`TextBox.field.bare`) none at rest and `FillHoverBrush` under the pointer; with focus `ControlFillBrush` and a 1 px `AccentBrush` edge |
 | Switch | Track `TrackBrush` with a `ThumbBrush` thumb; on: `AccentBrush` track, `OnAccentBrush` thumb |
 | Segmented control | No track; the choices take hover and press, and the chosen one `SelectionBrush` |
 | Slider | 4 px `TrackBrush` pill with the value in `AccentBrush`; 12 px thumb, `AccentBrush` in light, `ThumbBrush` in dark |
@@ -318,7 +325,7 @@ capture and no animation; dialogs stay opaque.
   it lets 32 % of the desktop through in light and 30 % in dark.
 - Readability: over a black or a white desktop right under it, at every strength, the layer keeps
   ordinary text, primary or secondary, at 4.5:1 or more, also on a field's fill, and accent text too;
-  icons, status glyphs and the glyph of a toggled button on its plate at 3:1 or more. While the glass
+  icons, status glyphs and the accent glyph of a toggled button at 3:1 or more. While the glass
   shows, the window holds its own `ChromeSecondaryBrush`, `TextSecondaryBrush`, `GlassAccentBrush`,
   `DangerBrush` and `SuccessBrush`, moved toward `TextPrimaryBrush` just enough for that, and a
   secondary tone at most 60 % of the way, so captions and placeholders still read as secondary; without
@@ -384,11 +391,10 @@ at 0 the window is opaque:
 | Worst case | Light 0 | 50 | 100 | Dark 0 | 50 | 100 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Primary text on the surface | 15.20 | 10.81 | 7.25 | 14.94 | 10.99 | 7.70 |
-| Primary text on a push button or field, at rest, under the pointer or pressed | 11.48 | 8.22 | 5.69 | 9.87 | 7.22 | 5.38 |
+| Primary text on a field, or on a control under the pointer or pressed | 12.41 | 8.96 | 6.13 | 11.16 | 8.19 | 5.90 |
 | Secondary text and resting icons | 4.67 | 4.80 | 4.68 | 6.48 | 4.77 | 4.59 |
 | Placeholders on a field | 6.43 | 4.60 | 4.61 | 5.63 | 4.62 | 4.59 |
-| Accent text and folder glyphs | 5.99 | 5.26 | 5.22 | 7.32 | 6.08 | 5.90 |
-| Glyph of a toggled button on its plate | 5.13 | 4.51 | 4.52 | 5.47 | 4.53 | 4.52 |
+| Accent text, folder glyphs and the glyphs of toggled buttons | 5.99 | 5.26 | 5.22 | 7.32 | 6.08 | 5.90 |
 | Primary text on the selection | 9.44 | 7.16 | 5.22 | 7.48 | 5.87 | 4.73 |
 | Error and success glyphs | 4.53 | 3.22 | 3.15 | 6.30 | 4.63 | 3.24 |
 
@@ -403,7 +409,7 @@ reachable through a visible control or a shortcut, and Settings stays visible at
 size. NoPlayer below 600 px uses 12 px edges and 28 px option buttons and hides the volume slider;
 the mini player hides the brand row, Settings, speed, audio and subtitles, and playlist (their keys
 still work), and full screen hides the brand row as well. NoZip below 640 px hides the packed and
-modified columns, shortens the path and gives the overwrite option and the actions their own row.
-NoZip below 640 px also shows only the icons of New archive, Add files and Add folder, hides Test
-(Ctrl+T and the list menu still test), and puts a new archive's Format and Compression, without their
-labels, on the row of Advanced and Create.
+modified columns, shortens the path, and shortens the overwrite option to Overwrite, with the rest in
+its tooltip. It also shows only the icons of New archive, Add files and Add folder, hides Test (Ctrl+T
+and the list menu still test), and folds the labels of a new archive's Format and Compression into
+their tooltips; the footer keeps its two rows at every width.

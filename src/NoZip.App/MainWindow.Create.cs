@@ -142,14 +142,14 @@ public partial class MainWindow
         UpButton.IsVisible = BreadcrumbScroller.IsVisible = SearchBox.IsVisible = !drafting;
         SourceList.IsVisible = drafting;
         SourceHeader.IsVisible = drafting && SourceList.ItemCount > 0;
-        // A card leaves the footer only its activity row, the summary or a retry's progress and Cancel, so a short window
-        // has room for the card; the other rows wait for the answer, disabled, anyway.
-        Footer.Classes.Set("prompting", prompting);
-        ExtractToLabel.IsVisible = DestinationPanel.IsVisible = BrowseButton.IsVisible = !drafting && !prompting;
-        OverwriteCheckBox.IsVisible = ActionButtons.IsVisible = !drafting && !prompting;
-        SaveAsLabel.IsVisible = SaveAsPanel.IsVisible = SaveAsBrowseButton.IsVisible = drafting && !prompting;
-        AdvancedToggle.IsVisible = DraftActions.IsVisible = drafting && !prompting;
-        AdvancedOptions.IsVisible = drafting && !prompting && AdvancedToggle.IsChecked == true;
+        ExtractToLabel.IsVisible = DestinationPanel.IsVisible = BrowseButton.IsVisible = !drafting;
+        OverwriteCheckBox.IsVisible = !drafting;
+        SaveAsLabel.IsVisible = SaveAsPanel.IsVisible = SaveAsBrowseButton.IsVisible = drafting;
+        AdvancedToggle.IsVisible = drafting;
+        // A running task's progress and Cancel take the place of the actions it disables, as does a card's question.
+        ActionButtons.IsVisible = !drafting && !busy && !prompting;
+        DraftActions.IsVisible = ready;
+        AdvancedOptions.IsVisible = AdvancedToggle.IsChecked == true;
         SaveAsBox.IsEnabled = SaveAsBrowseButton.IsEnabled = AdvancedToggle.IsEnabled = ready;
         FormatButton.IsEnabled = CompressionButton.IsEnabled = ready;
         CreateButton.IsEnabled = ready && SourceList.ItemCount > 0 && !string.IsNullOrWhiteSpace(SaveAsBox.Text);

@@ -707,12 +707,13 @@ public sealed class ArchiveWindowTests(ITestOutputHelper output)
             Assert.Contains("push", open.Classes);
             var lightButtonText = ColorOf(open.Foreground);
             var lightButtonFill = ColorOf(open.Background);
+            Assert.Equal(Colors.Transparent, lightButtonFill);
             var lightText = ColorOf(search.Foreground);
 
             SetTheme(window, true);
             Assert.NotEqual(lightSurface, ColorOf(window.Background));
             Assert.NotEqual(lightButtonText, ColorOf(open.Foreground));
-            Assert.NotEqual(lightButtonFill, ColorOf(open.Background));
+            Assert.Equal(lightButtonFill, ColorOf(open.Background));
             Assert.NotEqual(lightText, ColorOf(search.Foreground));
             Assert.Same(selected, entries.SelectedItem);
             Assert.Equal(count, entries.ItemCount);
@@ -774,8 +775,8 @@ public sealed class ArchiveWindowTests(ITestOutputHelper output)
         Assert.Fail($"Tab navigation did not reach {target.Name}.");
     }
 
-    // The brand row is the window's first line, the app's icon and name above the toolbar; the icon lines up with
-    // the toolbar's first button.
+    // The brand icon aligns with the first action's visible edge: its glyph when
+    // transparent, or its fill when opening is the primary action.
     private static void AssertBrandRow(MainWindow window)
     {
         Dispatcher.UIThread.RunJobs();
@@ -794,9 +795,13 @@ public sealed class ArchiveWindowTests(ITestOutputHelper output)
         var logoBounds = WindowBounds(logo, window);
         Assert.True(bounds.Contains(logoBounds) && bounds.Contains(WindowBounds(name, window)),
             "The brand icon or name leaves its row.");
-        var open = WindowBounds(Control<Button>(window, "OpenButton"), window);
+        var openButton = Control<Button>(window, "OpenButton");
+        var open = WindowBounds(openButton, window);
         Assert.True(open.Top >= bounds.Bottom - 0.5, "The brand row covers the toolbar.");
-        Assert.InRange(logoBounds.Left - open.Left, -0.5, 0.5);
+        var actionEdge = openButton.Classes.Contains("push")
+            ? WindowBounds(Assert.Single(openButton.GetVisualDescendants().OfType<NoZip.App.Controls.Icon>()), window).Left
+            : open.Left;
+        Assert.InRange(logoBounds.Left - actionEdge, -0.5, 0.5);
         // An app-drawn title bar (Windows 10, software rendering, CLEAR_TEST_APP_FRAME=1) keeps only the drag area
         // and the window buttons; the brand row names the window.
         var titleBar = window.GetVisualDescendants().OfType<Grid>().FirstOrDefault(grid => grid.Name == "PART_TitleBar");

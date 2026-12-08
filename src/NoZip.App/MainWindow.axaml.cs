@@ -94,6 +94,7 @@ public partial class MainWindow : Window
         ShowIconStyle(_iconSettings?.Load() ?? AppIconStyle.Simple);
         // A screen with another scaling shows the icons again, from its own frames.
         ScalingChanged += (_, _) => ShowIconImages();
+        InitializeTaskbarIcons();
         // Opening Settings focuses its first row that can take focus. The flyout's own focusing would pass focus
         // on to the window's next control when the popup is hosted inside the window.
         if (SettingsButton.Flyout is { } settings)
@@ -177,6 +178,9 @@ public partial class MainWindow : Window
     partial void InitializeUpdates(IAppUpdateService? updates);
 
     partial void InitializeCreation();
+
+    // MainWindow.Taskbar.cs implements it: the taskbar's icons for the window's icon, once that is set.
+    partial void InitializeTaskbarIcons();
 
     /// <summary>The window's glass backdrop and the user's choices for it.</summary>
     public WindowBackdrop Backdrop { get; }
@@ -310,7 +314,8 @@ public partial class MainWindow : Window
         Title = $"{Path.GetFileName(contents.Path)} - NoZip";
         DestinationBox.Text = DefaultDestination(contents.Path, root);
         Navigate(root);
-        _summary = $"{contents.Format}{ColumnGap}{Format.Count(root.FileCount, "file")}";
+        // The file name already shows the format.
+        _summary = Format.Count(root.FileCount, "file");
         if (root.Size > 0)
             _summary += $"{ColumnGap}{Format.Size(root.Size)}";
         SetStatus("");
@@ -930,6 +935,9 @@ public partial class MainWindow : Window
         ListHeader.IsVisible = browsing;
         EntryList.IsVisible = !drafting;
         Footer.IsVisible = browsing || drafting || (busy && !prompting);
+        // A card leaves the footer only its summary, or a retry's progress and Cancel, so a short window has room for
+        // the card; the output waits, disabled, for the answer anyway.
+        OutputRow.IsVisible = (browsing || drafting) && !prompting;
         // A pending password retry keeps the destination and options it was started with.
         DestinationBox.IsEnabled = BrowseButton.IsEnabled = OverwriteCheckBox.IsEnabled = browsing && !busy && !prompting;
         ExtractAllButton.IsEnabled = TestButton.IsEnabled = browsing && !busy && !prompting;

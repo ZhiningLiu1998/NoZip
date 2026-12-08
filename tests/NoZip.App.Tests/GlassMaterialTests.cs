@@ -140,18 +140,18 @@ public sealed class GlassMaterialTests
                     Legible(Solid(window, "DangerBrush"), ground, 3, "error icon");
                     Legible(Solid(window, "SuccessBrush"), ground, 3, "success icon");
                     Legible(Solid(window, "DangerBrush"), Solid(window, "SurfaceBaseBrush"), 4.5, "overlay error text");
-                    Legible(Solid(window, "GlassAccentBrush"),
-                        Over(Solid(window, "FillSelectedBrush"), ground), 3, "selected icon");
                     var selection = Over(Solid(window, "SelectionBrush"), ground);
                     Legible(primary, selection, 4.5, "selected row text");
                     Legible(Solid(window, "GlassAccentBrush"), selection, 3, "selected row icon");
-                    foreach (var key in new[] { "ControlFillBrush", "ControlFillHoverBrush", "ControlFillPressedBrush" })
+                    foreach (var key in new[] { "FillHoverBrush", "FillPressedBrush" })
                     {
                         var control = Over(Solid(window, key), ground);
                         Legible(primary, control, 4.5, key + " text");
+                        Legible(Solid(window, "GlassAccentBrush"), control, 3, key + " selected icon");
                     }
-                    Legible(Solid(window, "ChromeSecondaryBrush"),
-                        Over(Solid(window, "ControlFillBrush"), ground), 4.5, "input placeholder");
+                    var input = Over(Solid(window, "ControlFillBrush"), ground);
+                    Legible(primary, input, 4.5, "input text");
+                    Legible(Solid(window, "ChromeSecondaryBrush"), input, 4.5, "input placeholder");
                 }
                 if (strength == 100)
                     Assert.True(surface.A < 192, "The shared surface still hides most of the backdrop.");

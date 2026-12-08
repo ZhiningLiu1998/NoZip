@@ -27,8 +27,6 @@
           <SolidColorBrush x:Key="FillPressedBrush" Color="#0A1C1C1E" />
           <SolidColorBrush x:Key="FillSelectedBrush" Color="#141C1C1E" />
           <SolidColorBrush x:Key="ControlFillBrush" Color="#1A1C1C1E" />
-          <SolidColorBrush x:Key="ControlFillHoverBrush" Color="#241C1C1E" />
-          <SolidColorBrush x:Key="ControlFillPressedBrush" Color="#0F1C1C1E" />
           <!-- The selection is the accent over the surface, as every fill is over it: on the solid surface, the brand's
                former opaque selection. -->
           <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource BrandAccentLight}" Opacity="0.32" />
@@ -83,8 +81,6 @@
           <SolidColorBrush x:Key="FillPressedBrush" Color="#0AF2F2F7" />
           <SolidColorBrush x:Key="FillSelectedBrush" Color="#1AF2F2F7" />
           <SolidColorBrush x:Key="ControlFillBrush" Color="#1AF2F2F7" />
-          <SolidColorBrush x:Key="ControlFillHoverBrush" Color="#24F2F2F7" />
-          <SolidColorBrush x:Key="ControlFillPressedBrush" Color="#0FF2F2F7" />
           <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource BrandAccentDark}" Opacity="0.34" />
           <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource BrandAccentDark}" />
           <SolidColorBrush x:Key="OnAccentBrush" Color="#141414" />
@@ -556,16 +552,22 @@
     <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
+  <!-- A toggle that is on keeps no fill of its own: its glyph turns accent, and hover and press show as on any icon
+       button. -->
   <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource FillSelectedBrush}" />
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
   <Style Selector="ToggleButton.icon:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FillHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.icon:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
   <!-- On glass the accent of text and glyphs is the one drawn for the glass (GlassAccentBrush), legible over any
-       desktop on the surface and on the toggled fill. -->
+       desktop on the surface. -->
   <Style Selector=":is(Window).glass ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GlassAccentBrush}" />
   </Style>
@@ -578,33 +580,37 @@
     <Setter Property="Opacity" Value="0.4" />
   </Style>
 
-  <!-- Push and primary buttons: 32 px, filled, without an outline. One primary button per view. -->
+  <!-- Push and primary buttons: 32 px, without an outline. A push button is a text action, transparent until hovered
+       like an icon button and as wide as its text; at the start or end of a bar it moves out by its padding, so its
+       glyph or text sits on the content edge. The primary button is the one filled: accent, 80 px at least, and one
+       per view. -->
   <Style Selector="Button.push, Button.primary">
     <Setter Property="Height" Value="32" />
-    <Setter Property="MinWidth" Value="80" />
-    <Setter Property="Padding" Value="16,0" />
     <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.push">
-    <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.push:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ControlFillHoverBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FillHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.push:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ControlFillPressedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.push:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.primary">
+    <Setter Property="MinWidth" Value="80" />
+    <Setter Property="Padding" Value="16,0" />
     <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />

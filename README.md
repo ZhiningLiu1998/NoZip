@@ -92,6 +92,7 @@ The main differences from 7-Zip are listed in [docs/7ZIP-COMPARISON.md](docs/7ZI
 | Delete | Remove the selected items from a new archive |
 | Enter in **Save as** | Create the new archive |
 | Esc | Clear the search, close the password or replace prompt, or close a new archive |
+| Alt+B | Browse for the destination folder, or for a new archive's file |
 | Alt+underlined letter | Use that button, for example Alt+A for **Extract all** |
 
 ## Download and run
