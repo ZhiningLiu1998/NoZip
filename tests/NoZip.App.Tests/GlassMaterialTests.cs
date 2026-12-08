@@ -60,19 +60,17 @@ public sealed class GlassMaterialTests
                 var marker = Assert.IsAssignableFrom<ISolidColorBrush>(indicator.BorderBrush).Color;
                 var fill = Assert.IsAssignableFrom<ISolidColorBrush>(indicator.Background).Color;
                 var footer = window.FindControl<Border>("Footer")!;
-                var layers = footer.Background is IGradientBrush gradient
-                    ? gradient.GradientStops.Select(stop => stop.Color).ToArray()
-                    : [Assert.IsAssignableFrom<ISolidColorBrush>(footer.Background).Color];
+                Assert.True(footer.Background is null or ISolidColorBrush { Color.A: 0 },
+                    "The progress footer should share the window material.");
                 foreach (var desktop in new[] { Colors.Black, Colors.White })
-                    foreach (var layer in layers)
-                    {
-                        var background = Over(layer, desktop);
-                        var track = Over(TrackColor(), background);
-                        Legible(track, background, 3, "progress track");
-                        Legible(Over(marker, track), track, 3, "position boundary against track");
-                        var completed = Over(fill, track);
-                        Legible(Over(marker, completed), completed, 3, "position boundary against fill");
-                    }
+                {
+                    var background = Over(Solid(window, "GlassBaseBrush"), desktop);
+                    var track = Over(TrackColor(), background);
+                    Legible(track, background, 3, "progress track");
+                    Legible(Over(marker, track), track, 3, "position boundary against track");
+                    var completed = Over(fill, track);
+                    Legible(Over(marker, completed), completed, 3, "position boundary against fill");
+                }
             }
             policy.Availability = BackdropAvailability.TransparencyOff;
             window.Backdrop.Refresh();
@@ -93,7 +91,7 @@ public sealed class GlassMaterialTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void StrongerGlassClearsTheLayersAndKeepsTextReadable(bool dark, bool liquid)
+    public void StrongerGlassClearsTheSharedSurfaceAndKeepsTextReadable(bool dark, bool liquid)
     {
         var policy = new Policy();
         var window = new Window
@@ -105,7 +103,7 @@ public sealed class GlassMaterialTests
         {
             window.Show();
             backdrop.Style = liquid ? GlassStyle.Liquid : GlassStyle.Frosted;
-            var previousAlpha = new Dictionary<string, byte>();
+            byte previousAlpha = 255;
             foreach (var strength in new[] { 0, 50, 100 })
             {
                 backdrop.SetIntensity(strength, save: false);
@@ -126,47 +124,44 @@ public sealed class GlassMaterialTests
                     continue;
                 }
                 Assert.True(backdrop.IsActive);
-                foreach (var key in new[] { "GlassBaseBrush", "GlassGroundBrush", "GlassContentBrush" })
-                {
-                    var color = Solid(window, key);
-                    Assert.InRange(color.A, 1, 254);
-                    if (previousAlpha.TryGetValue(key, out var before))
-                        Assert.True(color.A < before, $"{key} did not become clearer at {strength}.");
-                    previousAlpha[key] = color.A;
-                }
-                var pane = Assert.IsAssignableFrom<IGradientBrush>(window.Resources["GlassPaneBrush"]);
-                var controlLayers = liquid
-                    ? pane.GradientStops.Select(stop => stop.Color).ToArray()
-                    : [Solid(window, "GlassBaseBrush")];
+                var surface = Solid(window, "GlassBaseBrush");
+                Assert.InRange(surface.A, 1, 254);
+                Assert.True(surface.A < previousAlpha, $"The surface did not become clearer at {strength}.");
+                previousAlpha = surface.A;
+                Assert.Equal(surface, Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color);
                 var primary = Solid(window, "TextPrimaryBrush");
                 foreach (var desktop in new[] { Colors.Black, Colors.White })
                 {
-                    foreach (var layer in controlLayers)
+                    var ground = Over(surface, desktop);
+                    Legible(primary, ground, 4.5, "primary text");
+                    Legible(Solid(window, "ChromeSecondaryBrush"), ground, 4.5, "secondary controls");
+                    Legible(Solid(window, "TextSecondaryBrush"), ground, 4.5, "secondary content");
+                    Legible(Solid(window, "GlassAccentBrush"), ground, 4.5, "accent text");
+                    Legible(Solid(window, "DangerBrush"), ground, 3, "error icon");
+                    Legible(Solid(window, "SuccessBrush"), ground, 3, "success icon");
+                    Legible(Solid(window, "DangerBrush"), Solid(window, "SurfaceBaseBrush"), 4.5, "overlay error text");
+                    Legible(Solid(window, "GlassAccentBrush"),
+                        Over(Solid(window, "FillSelectedBrush"), ground), 3, "selected icon");
+                    var selection = Over(Solid(window, "SelectionBrush"), ground);
+                    Legible(primary, selection, 4.5, "selected row text");
+                    Legible(Solid(window, "GlassAccentBrush"), selection, 3, "selected row icon");
+                    foreach (var key in new[] { "ControlFillBrush", "ControlFillHoverBrush", "ControlFillPressedBrush" })
                     {
-                        var ground = Over(layer, desktop);
-                        Legible(primary, ground, 4.5, "primary controls");
-                        Legible(Solid(window, "ChromeSecondaryBrush"), ground, 4.5, "secondary controls");
-                        Legible(Solid(window, "GlassAccentBrush"),
-                            Over(Solid(window, "GlassSelectedBrush"), ground), 3, "selected icon");
+                        var control = Over(Solid(window, key), ground);
+                        Legible(primary, control, 4.5, key + " text");
                     }
-                    var content = Over(Solid(window, "GlassContentBrush"), desktop);
-                    Legible(primary, content, 4.5, "primary content");
-                    Legible(Solid(window, "TextSecondaryBrush"), content, 4.5, "secondary content");
+                    Legible(Solid(window, "ChromeSecondaryBrush"),
+                        Over(Solid(window, "ControlFillBrush"), ground), 4.5, "input placeholder");
                 }
                 if (strength == 100)
-                {
-                    Assert.True(Solid(window, "GlassBaseBrush").A < 192, "The chrome still hides most of the backdrop.");
-                    Assert.True(Solid(window, "GlassGroundBrush").A < 102, "The open areas should be the clearest layer.");
-                    Assert.True(Solid(window, "GlassContentBrush").A < 230, "Content should also reveal the backdrop.");
-                    Assert.All(pane.GradientStops, stop => Assert.True(stop.Color.A < 255));
-                }
+                    Assert.True(surface.A < 192, "The shared surface still hides most of the backdrop.");
             }
             policy.Availability = BackdropAvailability.TransparencyOff;
             backdrop.Refresh();
             Assert.False(backdrop.IsActive);
             Assert.Equal(255, Assert.IsAssignableFrom<ISolidColorBrush>(window.Background).Color.A);
-            foreach (var key in new[] { "GlassBaseBrush", "GlassGroundBrush", "GlassContentBrush",
-                         "GlassPaneBrush", "GlassTitleBrush", "ChromeSecondaryBrush", "TextSecondaryBrush" })
+            foreach (var key in new[] { "GlassBaseBrush", "ChromeSecondaryBrush", "TextSecondaryBrush",
+                         "GlassAccentBrush", "DangerBrush", "SuccessBrush" })
                 Assert.False(window.Resources.ContainsKey(key), $"A glass override remained after fallback: {key}");
         }
         finally { window.Close(); }
@@ -174,10 +169,11 @@ public sealed class GlassMaterialTests
 
     private static Color Solid(Window window, string key)
     {
-        if (window.Resources.TryGetResource(key, window.ActualThemeVariant, out var local))
-            return Assert.IsAssignableFrom<ISolidColorBrush>(local).Color;
-        Assert.True(Application.Current!.TryGetResource(key, window.ActualThemeVariant, out var shared), key);
-        return Assert.IsAssignableFrom<ISolidColorBrush>(shared).Color;
+        if (!window.Resources.TryGetResource(key, window.ActualThemeVariant, out var value))
+            Assert.True(Application.Current!.TryGetResource(key, window.ActualThemeVariant, out value), key);
+        var brush = Assert.IsAssignableFrom<ISolidColorBrush>(value);
+        var color = brush.Color;
+        return Color.FromArgb((byte)Math.Round(color.A * brush.Opacity), color.R, color.G, color.B);
     }
 
     private static Color Over(Color color, Color background)

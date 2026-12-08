@@ -396,7 +396,7 @@ public sealed class WindowBackdropTests
         ReportNativeBlur(session);
         Assert.True(session.Backdrop.IsActive);
         Assert.Contains(WindowBackdrop.GlassClass, session.Window.Classes);
-        Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(session.Window.Background).Color.A);
+        Assert.InRange(Assert.IsAssignableFrom<ISolidColorBrush>(session.Window.Background).Color.A, 1, 254);
 
         if (hide)
             session.Window.Hide();

@@ -435,8 +435,8 @@ public static class SystemBackdropPolicy
 /// beforehand. The "liquid" class follows the style alone, with or without the blur. The effect is requested only
 /// while the window is shown and not full screen; a closed window reads no more settings.
 /// <see cref="Changed"/> is raised only when what it reports changes.
-/// On Windows the acrylic is a blur of what lies behind, with no tint of its own, so the layers the app lays over it
-/// (the theme's Glass brushes) are what keep text readable over any desktop.
+/// On Windows the acrylic is a blur of what lies behind, with no tint of its own, so the one layer the app lays over it,
+/// the window's background (the theme's GlassBaseBrush), is what keeps text readable over any desktop.
 /// </summary>
 public sealed class WindowBackdrop
 {
@@ -446,22 +446,16 @@ public sealed class WindowBackdrop
     /// <summary>The strength until the user chooses one, and what turning the glass on restores when none was kept.</summary>
     public const int DefaultIntensity = 100;
 
-    // The glass layers. The theme holds each one at strength 100; while the glass shows, the window holds its own copy at
-    // the chosen strength and the tones drawn on them.
-    private const string SheetKey = "GlassBaseBrush";
-    private const string GroundKey = "GlassGroundBrush";
-    private const string PaneKey = "GlassPaneBrush";
-    private const string SheenKey = "GlassSheenBrush";
-    private const string ContentKey = "GlassContentBrush";
-    private const string SelectedKey = "GlassSelectedBrush";
-    private const string TitleKey = "GlassTitleBrush";
+    // The glass: one even layer, the window's background while it shows. The theme holds it at strength 100; while the
+    // glass shows, the window holds its own copy at the chosen strength and the tones drawn on it.
+    private const string SurfaceKey = "GlassBaseBrush";
     private const string ChromeSecondaryKey = "ChromeSecondaryBrush";
     private const string TextSecondaryKey = "TextSecondaryBrush";
     private const string AccentKey = "GlassAccentBrush";
+    private const string DangerKey = "DangerBrush";
+    private const string SuccessKey = "SuccessBrush";
     // How far a secondary tone may move toward the primary one, so captions and placeholders still read as secondary.
     private const double SecondaryReach = 0.6;
-    // The brand row: the sheet behind the app's name up to TitleBacking, clearing to the ground by TitleFade.
-    private const double TitleBacking = 128, TitleFade = 208;
     private const string LegacyName = "Frosted glass";
     private const string GlassName = "Glass";
 
@@ -478,12 +472,8 @@ public sealed class WindowBackdrop
     private readonly IBackdropSettings? _settings;
     private readonly IGlassSettings? _glass;
     private readonly IBackdropPolicy _policy;
-    private readonly SolidColorBrush _sheet = new(), _ground = new(), _content = new(), _selected = new(),
-        _chromeSecondary = new(), _textSecondary = new(), _accent = new();
-    // A pane: its sheen at the top, gone by half its height. The brand row: the sheet, then the ground.
-    private readonly LinearGradientBrush _pane = Gradient(new(0, 0, RelativeUnit.Relative), new(0, 1, RelativeUnit.Relative), 0, 0.5, 1);
-    private readonly LinearGradientBrush _title =
-        Gradient(new(0, 0, RelativeUnit.Absolute), new(TitleFade, 0, RelativeUnit.Absolute), 0, TitleBacking / TitleFade, 1);
+    private readonly SolidColorBrush _surface = new(), _chromeSecondary = new(), _textSecondary = new(), _accent = new(),
+        _danger = new(), _success = new();
     private BackdropAvailability _system;
     private bool _refused;
     // The strength shown, the one last saved, and the one turning the glass on again restores.
@@ -591,6 +581,12 @@ public sealed class WindowBackdrop
             Apply();
         }
     }
+
+    /// <summary>
+    /// Gives a window this one opens, such as Updates, the chosen style's shapes. That window stays opaque, without the
+    /// glass.
+    /// </summary>
+    public void ShareStyle(Window window) => window.Classes.Set(LiquidClass, _style == GlassStyle.Liquid);
 
     /// <summary>The last strength or style chosen could not be saved; cleared by the next save that succeeds.</summary>
     public bool SaveFailed => _saveFailed;
@@ -880,20 +876,21 @@ public sealed class WindowBackdrop
         NotifyIfChanged();
     }
 
-    // The liquid shapes follow the style alone; their light edge shows only with the glass. Then the glass tones.
+    // The liquid shapes follow the style alone, with or without the glass. Then the glass tones.
     private void ShowStyle()
     {
         _window.Classes.Set(LiquidClass, _style == GlassStyle.Liquid);
         Tint();
     }
 
-    // While the glass shows, the window holds its layers at the strength and the tones drawn on them. Each layer goes,
-    // premultiplied, from its opaque surface at strength 0 to the theme's strength-100 value, so the share of the desktop
-    // grows evenly with the strength. The acrylic has no tint of its own, so nothing about the desktop is assumed: a tone
-    // is deepened just enough to keep its contrast over a black or a white desktop right under the layer it sits on,
-    // 4.5:1 for text and 3:1 for the glyph of a toggled button on its plate; a secondary tone moves at most
-    // SecondaryReach of the way to the primary one. Without the glass the window's copies are removed and the theme's
-    // brushes apply.
+    // While the glass shows, the window's background is one layer at the strength, and the window holds the tones drawn
+    // on it. The layer goes, premultiplied, from the opaque surface at strength 0 to the theme's strength-100 value, so
+    // the share of the desktop grows evenly with the strength. The acrylic has no tint of its own, so nothing about the
+    // desktop is assumed: a tone is deepened just enough to keep its contrast over a black or a white desktop right
+    // under the layer, 4.5:1 for text and 3:1 for the glyphs of a state; a secondary tone moves at most SecondaryReach
+    // of the way to the primary one, and the one placeholders use also keeps it on a field's fill. The accent for text
+    // and glyphs keeps 4.5:1 on the layer and on a toggled button's fill. Without the glass the window's copies are
+    // removed and the theme's brushes apply.
     private void Tint()
     {
         if (!_active || ReadPalette(_window.ActualThemeVariant) is not { } p)
@@ -906,24 +903,15 @@ public sealed class WindowBackdrop
             }
             return;
         }
-        var strength = _intensity / 100.0;
-        var sheet = Layer(p.Base, p.Sheet, strength);
-        var ground = Layer(p.Base, p.Ground, strength);
-        var pane = Layer(p.Base, p.Pane, strength);
-        var paneTop = Stack(Color.FromArgb((byte)Math.Round(p.Sheen.A * strength), p.Sheen.R, p.Sheen.G, p.Sheen.B), pane);
-        var content = Layer(p.List, p.Content, strength);
-        var selected = Layer(Over(p.Selected, p.Base), p.Plate, strength);
-        _sheet.Color = sheet;
-        _ground.Color = ground;
-        _content.Color = content;
-        _selected.Color = selected;
-        SetStops(_pane, paneTop, pane, pane);
-        SetStops(_title, sheet, sheet, ground);
-        // Controls sit on the panes in the liquid style and on the sheet in the frosted one.
-        var controls = _style == GlassStyle.Liquid ? Grounds(pane, paneTop) : Grounds(sheet);
-        _chromeSecondary.Color = Legible(p.ChromeSecondary, p.Text, controls, 4.5, SecondaryReach);
-        _accent.Color = Legible(p.Accent, p.Text, controls.Select(under => Over(selected, under)).ToArray(), 3, 1);
-        _textSecondary.Color = Legible(p.TextSecondary, p.Text, Grounds(content), 4.5, SecondaryReach);
+        var surface = Layer(p.Base, p.Glass, _intensity / 100.0);
+        _surface.Color = surface;
+        var grounds = Grounds(surface);
+        _chromeSecondary.Color = Legible(p.ChromeSecondary, p.Text, [.. grounds, .. Grounds(Stack(p.Control, surface))],
+            4.5, SecondaryReach);
+        _textSecondary.Color = Legible(p.TextSecondary, p.Text, grounds, 4.5, SecondaryReach);
+        _accent.Color = Legible(p.Accent, p.Text, [.. grounds, .. Grounds(Stack(p.Selected, surface))], 4.5, 1);
+        _danger.Color = Legible(p.Danger, p.Text, grounds, 3, 1);
+        _success.Color = Legible(p.Success, p.Text, grounds, 3, 1);
         if (_tinted)
             return;
         foreach (var (key, brush) in Tints)
@@ -933,20 +921,20 @@ public sealed class WindowBackdrop
 
     private (string Key, IBrush Brush)[] Tints =>
     [
-        (SheetKey, _sheet), (GroundKey, _ground), (PaneKey, _pane), (ContentKey, _content), (SelectedKey, _selected),
-        (TitleKey, _title), (ChromeSecondaryKey, _chromeSecondary), (TextSecondaryKey, _textSecondary), (AccentKey, _accent)
+        (SurfaceKey, _surface), (ChromeSecondaryKey, _chromeSecondary), (TextSecondaryKey, _textSecondary),
+        (AccentKey, _accent), (DangerKey, _danger), (SuccessKey, _success)
     ];
 
     // The theme's own colours, not this window's copies; null when one is missing.
-    private sealed record Palette(Color Base, Color List, Color Text, Color ChromeSecondary, Color TextSecondary,
-        Color Accent, Color Selected, Color Sheet, Color Ground, Color Pane, Color Sheen, Color Content, Color Plate);
+    private sealed record Palette(Color Base, Color Text, Color ChromeSecondary, Color TextSecondary, Color Accent,
+        Color Danger, Color Success, Color Selected, Color Control, Color Glass);
 
     private static Palette? ReadPalette(ThemeVariant theme)
     {
         string[] keys =
         [
-            "SurfaceBaseBrush", "SurfaceListBrush", "TextPrimaryBrush", ChromeSecondaryKey, TextSecondaryKey, "AccentBrush",
-            "FillSelectedBrush", SheetKey, GroundKey, PaneKey, SheenKey, ContentKey, SelectedKey
+            "SurfaceBaseBrush", "TextPrimaryBrush", ChromeSecondaryKey, TextSecondaryKey, "AccentBrush", DangerKey,
+            SuccessKey, "FillSelectedBrush", "ControlFillBrush", SurfaceKey
         ];
         var c = new Color[keys.Length];
         for (var i = 0; i < keys.Length; i++)
@@ -955,27 +943,13 @@ public sealed class WindowBackdrop
                 return null;
             c[i] = color;
         }
-        return new(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]);
+        return new(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9]);
     }
 
     private static Color? ThemeColor(string key, ThemeVariant theme) =>
         Application.Current is { } app && app.TryGetResource(key, theme, out var value) && value is ISolidColorBrush brush
             ? brush.Color
             : null;
-
-    private static LinearGradientBrush Gradient(RelativePoint start, RelativePoint end, params double[] offsets)
-    {
-        var brush = new LinearGradientBrush { StartPoint = start, EndPoint = end };
-        foreach (var offset in offsets)
-            brush.GradientStops.Add(new GradientStop(Colors.Transparent, offset));
-        return brush;
-    }
-
-    private static void SetStops(LinearGradientBrush brush, params Color[] colors)
-    {
-        for (var i = 0; i < colors.Length; i++)
-            brush.GradientStops[i].Color = colors[i];
-    }
 
     // An opaque surface at strength 0, the layer's glass colour at 1, mixed premultiplied in between.
     private static Color Layer(Color opaque, Color glass, double strength)
@@ -1071,7 +1045,8 @@ public sealed class WindowBackdrop
         {
             _opaqueBackground?.Dispose();
             _opaqueBackground = null;
-            _window.Background = Brushes.Transparent;
+            // The one glass layer, which Tint sets before the window renders again.
+            _window.Background = _surface;
         }
         else
         {

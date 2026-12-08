@@ -17,7 +17,15 @@ public sealed class ThemeTests
         var theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         Assert.Equal(Color.Parse(accent), Resource<ISolidColorBrush>("AccentBrush", theme).Color);
         Assert.Equal(Color.Parse(accent), Resource<ISolidColorBrush>("GlassAccentBrush", theme).Color);
-        Assert.Equal(Color.Parse(selection), Resource<ISolidColorBrush>("SelectionBrush", theme).Color);
+        var selected = Resource<ISolidColorBrush>("SelectionBrush", theme);
+        var opacity = dark ? .34 : .32;
+        Assert.Equal(Color.Parse(accent), selected.Color);
+        Assert.Equal(opacity, selected.Opacity);
+        var surface = Resource<ISolidColorBrush>("SurfaceBaseBrush", theme).Color;
+        var expected = Color.Parse(selection);
+        Assert.InRange(Math.Abs(selected.Color.R * opacity + surface.R * (1 - opacity) - expected.R), 0, 1);
+        Assert.InRange(Math.Abs(selected.Color.G * opacity + surface.G * (1 - opacity) - expected.G), 0, 1);
+        Assert.InRange(Math.Abs(selected.Color.B * opacity + surface.B * (1 - opacity) - expected.B), 0, 1);
         Assert.Equal(Color.Parse(accent), Resource<Color>("SystemAccentColor", theme));
     }
 

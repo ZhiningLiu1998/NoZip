@@ -201,6 +201,62 @@ public sealed class ArchiveCreationWindowTests
 
     [AvaloniaTheory]
     [InlineData(480, 380)]
+    [InlineData(600, 440)]
+    public async Task PasswordRetryKeepsItsFieldErrorAndActionsInsideThePrompt(int width, int height)
+    {
+        using var fixture = new ArchiveFixture();
+        var service = new TestArchiveService
+        {
+            Extract = (request, _, _) => request.Password == "correct"
+                ? Task.FromResult(new ExtractionResult(1, 0, request.Destination))
+                : Task.FromException<ExtractionResult>(new ArchivePasswordException("The password is incorrect."))
+        };
+        await InWindow(service, async window =>
+        {
+            window.Width = width;
+            window.Height = height;
+            Dispatcher.UIThread.RunJobs();
+            await window.OpenArchiveAsync(fixture.ArchivePath);
+            Type(window, "DestinationBox", fixture.Destination);
+            Click(window, "ExtractAllButton");
+            await Until(() => Control<Control>(window, "PasswordPanel").IsVisible,
+                "Extraction did not request a password.");
+            Type(window, "PasswordBox", "wrong");
+            Click(window, "PasswordSubmitButton");
+            await Until(() => service.ExtractionCalls.Count == 2 &&
+                              Control<TextBlock>(window, "PasswordError").IsVisible,
+                "The incorrect password did not leave a retry prompt.");
+            Capture(window, $"password-retry-{width}x{height}");
+
+            var panel = Control<Border>(window, "PasswordPanel");
+            var panelPosition = panel.TranslatePoint(default, window);
+            Assert.NotNull(panelPosition);
+            Assert.InRange(panelPosition.Value.Y, 0, window.ClientSize.Height - panel.Bounds.Height);
+            foreach (var name in new[] { "PasswordTitle", "PasswordHint", "PasswordBox", "PasswordError",
+                         "PasswordCancelButton", "PasswordSubmitButton" })
+            {
+                var control = Control<Control>(window, name);
+                Assert.True(control.IsEffectivelyVisible, name);
+                var position = control.TranslatePoint(default, panel);
+                Assert.NotNull(position);
+                Assert.True(position.Value.X >= panel.Padding.Left - 1 &&
+                            position.Value.Y >= panel.Padding.Top - 1 &&
+                            position.Value.X + control.Bounds.Width <= panel.Bounds.Width - panel.Padding.Right + 1 &&
+                            position.Value.Y + control.Bounds.Height <= panel.Bounds.Height - panel.Padding.Bottom + 1,
+                    $"{name} extends beyond the password prompt's content area: " +
+                    $"{position.Value}, {control.Bounds.Size}; panel {panel.Bounds.Size}, padding {panel.Padding}.");
+            }
+
+            Type(window, "PasswordBox", "correct");
+            Click(window, "PasswordSubmitButton");
+            await Until(() => !panel.IsVisible, "The visible retry action did not complete extraction.");
+            Assert.Equal(3, service.ExtractionCalls.Count);
+            Assert.Equal("correct", service.ExtractionCalls[^1].Password);
+        });
+    }
+
+    [AvaloniaTheory]
+    [InlineData(480, 380)]
     [InlineData(980, 680)]
     public async Task CompactDraftKeepsCreateAndTheOutputPathVisible(int width, int height)
     {

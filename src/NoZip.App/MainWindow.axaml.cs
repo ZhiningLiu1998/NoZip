@@ -72,13 +72,9 @@ public partial class MainWindow : Window
         _iconSettings = iconSettings;
         InitializeComponent();
         WindowCorners.Attach(this);
-        Backdrop = WindowBackdrop.Attach(this, "SurfaceListBrush", backdropSettings, backdropPolicy);
+        Backdrop = WindowBackdrop.Attach(this, "SurfaceBaseBrush", backdropSettings, backdropPolicy);
         Backdrop.BindControls(GlassFrostedChoice, GlassLiquidChoice, GlassStrengthSlider, GlassStrengthReading,
             FrostedGlassReason, GlassSaveError);
-        // Liquid glass: the toolbar, the status banner and the footer are the panes; the brand row and the list draw their
-        // own layers.
-        LiquidField.Panes = [Toolbar, StatusBanner, Footer];
-        LiquidField.Openings = [BrandRow, ContentArea];
         _iconChoices = new()
         {
             [AppIconStyle.Simple] = IconSimpleChoice,

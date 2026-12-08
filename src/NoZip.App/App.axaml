@@ -126,6 +126,13 @@
     <Style Selector="c|Icon.field-icon">
       <Setter Property="Foreground" Value="{DynamicResource ChromeSecondaryBrush}" />
     </Style>
+    <!-- Liquid: the field and the buttons inside it are capsules, as the shared controls (NoFoundation.axaml). -->
+    <Style Selector=":is(Window).liquid TextBox.field">
+      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
+    </Style>
+    <Style Selector=":is(Window).liquid TextBox.field ContentPresenter > Button /template/ ContentPresenter, :is(Window).liquid TextBox.field ContentPresenter > ToggleButton /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
+    </Style>
 
     <Style Selector="CheckBox">
       <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />

@@ -1,6 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:a="using:No.Appearance">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- No design foundation, shared by NoPlayer and NoZip; see docs/DESIGN.md.
        Both repositories keep an identical copy. Include it first in Application.Styles: it also
        loads FluentTheme. Theme brushes are read with DynamicResource so live theme changes apply. -->
@@ -12,48 +11,38 @@
       </ResourceDictionary.MergedDictionaries>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="SurfaceBaseBrush" Color="#E8E8EA" />
-          <SolidColorBrush x:Key="SurfaceListBrush" Color="#F2F2F2" />
-          <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#FFFFFF" />
+          <!-- The one surface: the window's own background under everything it shows, and every overlay's. -->
+          <SolidColorBrush x:Key="SurfaceBaseBrush" Color="#F2F2F2" />
           <SolidColorBrush x:Key="SeparatorBrush" Color="#14000000" />
+          <!-- An overlay's one edge, deeper than a separator: a menu or card on the same surface still shows where it ends. -->
+          <SolidColorBrush x:Key="OverlayEdgeBrush" Color="#33000000" />
           <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1C1C1E" />
           <SolidColorBrush x:Key="TextSecondaryBrush" Color="#6C6C70" />
           <SolidColorBrush x:Key="TextTertiaryBrush" Color="#9B9BA0" />
           <SolidColorBrush x:Key="ChromeSecondaryBrush" Color="#4A4A4E" />
+          <!-- Every fill is the primary text colour over the surface, so it is the surface's own material, opaque or
+               glass: hover, press (lighter than hover) and on for transparent controls; the control fill, without
+               an outline, for text buttons and fields. -->
           <SolidColorBrush x:Key="FillHoverBrush" Color="#0F1C1C1E" />
-          <SolidColorBrush x:Key="FillPressedBrush" Color="#E2E2E2" />
+          <SolidColorBrush x:Key="FillPressedBrush" Color="#0A1C1C1E" />
           <SolidColorBrush x:Key="FillSelectedBrush" Color="#141C1C1E" />
-          <!-- Text buttons and fields: one opaque fill without an outline, which shows on every surface and over the
-               glass whatever the desktop, so their text keeps its contrast. -->
-          <SolidColorBrush x:Key="ControlFillBrush" Color="#DADADD" />
-          <SolidColorBrush x:Key="ControlFillHoverBrush" Color="#D0D0D3" />
-          <SolidColorBrush x:Key="ControlFillPressedBrush" Color="#E2E2E5" />
-          <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource BrandSelectionLight}" />
+          <SolidColorBrush x:Key="ControlFillBrush" Color="#1A1C1C1E" />
+          <SolidColorBrush x:Key="ControlFillHoverBrush" Color="#241C1C1E" />
+          <SolidColorBrush x:Key="ControlFillPressedBrush" Color="#0F1C1C1E" />
+          <!-- The selection is the accent over the surface, as every fill is over it: on the solid surface, the brand's
+               former opaque selection. -->
+          <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource BrandAccentLight}" Opacity="0.32" />
           <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource BrandAccentLight}" />
           <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="DangerBrush" Color="#A14A46" />
           <SolidColorBrush x:Key="SuccessBrush" Color="#3F7A5A" />
           <SolidColorBrush x:Key="TrackBrush" Color="#C6C6C6" />
           <SolidColorBrush x:Key="ThumbBrush" Color="#FFFFFF" />
-          <!-- The glass layers at strength 100 (docs/DESIGN.md, "Window backdrop"). While the glass shows,
-               WindowBackdrop gives the window its own copies at the chosen strength, between these and the opaque
-               surfaces, and the tones drawn on them. -->
-          <SolidColorBrush x:Key="GlassBaseBrush" Color="#9FF9F9FB" />
-          <SolidColorBrush x:Key="GlassGroundBrush" Color="#4DF9F9FB" />
-          <SolidColorBrush x:Key="GlassPaneBrush" Color="#99FFFFFF" />
-          <SolidColorBrush x:Key="GlassSheenBrush" Color="#4DFFFFFF" />
-          <SolidColorBrush x:Key="GlassContentBrush" Color="#E0F2F2F2" />
-          <SolidColorBrush x:Key="GlassSelectedBrush" Color="#D9E0E0E2" />
+          <!-- The glass at strength 100 (docs/DESIGN.md, "Window backdrop"): one even layer, the window's background
+               while the glass shows. WindowBackdrop gives the window its own copy at the chosen strength, between
+               the surface and this, and the tones drawn on it: GlassAccentBrush is the accent for text and glyphs. -->
+          <SolidColorBrush x:Key="GlassBaseBrush" Color="#ADF9F9FB" />
           <SolidColorBrush x:Key="GlassAccentBrush" Color="{StaticResource BrandAccentLight}" />
-          <!-- The brand row: the glass behind the app's name, clearing past it. -->
-          <LinearGradientBrush x:Key="GlassTitleBrush" StartPoint="0,0" EndPoint="208,0">
-            <GradientStop Offset="0" Color="#9FF9F9FB" />
-            <GradientStop Offset="0.615" Color="#9FF9F9FB" />
-            <GradientStop Offset="1" Color="#4DF9F9FB" />
-          </LinearGradientBrush>
-          <!-- Liquid glass: the one line just outside a floating pane. -->
-          <SolidColorBrush x:Key="GlassEdgeBrush" Color="#29000000" />
-          <SolidColorBrush x:Key="SegmentSelectedBrush" Color="#FFFFFF" />
           <StaticResource x:Key="SliderTrackFill" ResourceKey="TrackBrush" />
           <StaticResource x:Key="SliderTrackFillPointerOver" ResourceKey="TrackBrush" />
           <StaticResource x:Key="SliderTrackFillPressed" ResourceKey="TrackBrush" />
@@ -66,8 +55,8 @@
           <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="AccentBrush" />
           <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="AccentBrush" />
           <StaticResource x:Key="SliderThumbBackgroundDisabled" ResourceKey="AccentBrush" />
-          <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SurfaceElevatedBrush" />
-          <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="SeparatorBrush" />
+          <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SurfaceBaseBrush" />
+          <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="OverlayEdgeBrush" />
           <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="FillHoverBrush" />
           <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="FillPressedBrush" />
           <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="TextPrimaryBrush" />
@@ -76,48 +65,35 @@
           <StaticResource x:Key="MenuFlyoutItemForegroundDisabled" ResourceKey="TextPrimaryBrush" />
           <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" ResourceKey="TextSecondaryBrush" />
           <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" ResourceKey="TextSecondaryBrush" />
-          <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="SurfaceElevatedBrush" />
-          <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="SeparatorBrush" />
-          <StaticResource x:Key="ToolTipBackground" ResourceKey="SurfaceElevatedBrush" />
-          <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="SeparatorBrush" />
+          <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="SurfaceBaseBrush" />
+          <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="OverlayEdgeBrush" />
+          <StaticResource x:Key="ToolTipBackground" ResourceKey="SurfaceBaseBrush" />
+          <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="OverlayEdgeBrush" />
           <StaticResource x:Key="ToolTipForeground" ResourceKey="TextPrimaryBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="SurfaceBaseBrush" Color="#171717" />
-          <SolidColorBrush x:Key="SurfaceListBrush" Color="#1E1E1E" />
-          <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#262628" />
+          <SolidColorBrush x:Key="SurfaceBaseBrush" Color="#1E1E1E" />
           <SolidColorBrush x:Key="SeparatorBrush" Color="#18FFFFFF" />
+          <SolidColorBrush x:Key="OverlayEdgeBrush" Color="#29FFFFFF" />
           <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F2F7" />
           <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A1A1A6" />
           <SolidColorBrush x:Key="TextTertiaryBrush" Color="#76767B" />
           <SolidColorBrush x:Key="ChromeSecondaryBrush" Color="#AEAEB3" />
           <SolidColorBrush x:Key="FillHoverBrush" Color="#0FF2F2F7" />
-          <SolidColorBrush x:Key="FillPressedBrush" Color="#3C3C3C" />
+          <SolidColorBrush x:Key="FillPressedBrush" Color="#0AF2F2F7" />
           <SolidColorBrush x:Key="FillSelectedBrush" Color="#1AF2F2F7" />
-          <SolidColorBrush x:Key="ControlFillBrush" Color="#333335" />
-          <SolidColorBrush x:Key="ControlFillHoverBrush" Color="#3D3D3F" />
-          <SolidColorBrush x:Key="ControlFillPressedBrush" Color="#2B2B2D" />
-          <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource BrandSelectionDark}" />
+          <SolidColorBrush x:Key="ControlFillBrush" Color="#1AF2F2F7" />
+          <SolidColorBrush x:Key="ControlFillHoverBrush" Color="#24F2F2F7" />
+          <SolidColorBrush x:Key="ControlFillPressedBrush" Color="#0FF2F2F7" />
+          <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource BrandAccentDark}" Opacity="0.34" />
           <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource BrandAccentDark}" />
           <SolidColorBrush x:Key="OnAccentBrush" Color="#141414" />
           <SolidColorBrush x:Key="DangerBrush" Color="#D98A86" />
           <SolidColorBrush x:Key="SuccessBrush" Color="#7FB08F" />
           <SolidColorBrush x:Key="TrackBrush" Color="#4E4E4E" />
           <SolidColorBrush x:Key="ThumbBrush" Color="#E6E6E6" />
-          <SolidColorBrush x:Key="GlassBaseBrush" Color="#A3000000" />
-          <SolidColorBrush x:Key="GlassGroundBrush" Color="#4D000000" />
-          <SolidColorBrush x:Key="GlassPaneBrush" Color="#AB0E0E10" />
-          <SolidColorBrush x:Key="GlassSheenBrush" Color="#00FFFFFF" />
-          <SolidColorBrush x:Key="GlassContentBrush" Color="#D91E1E1E" />
-          <SolidColorBrush x:Key="GlassSelectedBrush" Color="#D9303032" />
+          <SolidColorBrush x:Key="GlassBaseBrush" Color="#B3000000" />
           <SolidColorBrush x:Key="GlassAccentBrush" Color="{StaticResource BrandAccentDark}" />
-          <LinearGradientBrush x:Key="GlassTitleBrush" StartPoint="0,0" EndPoint="208,0">
-            <GradientStop Offset="0" Color="#A3000000" />
-            <GradientStop Offset="0.615" Color="#A3000000" />
-            <GradientStop Offset="1" Color="#4D000000" />
-          </LinearGradientBrush>
-          <SolidColorBrush x:Key="GlassEdgeBrush" Color="#59000000" />
-          <SolidColorBrush x:Key="SegmentSelectedBrush" Color="#48484A" />
           <StaticResource x:Key="SliderTrackFill" ResourceKey="TrackBrush" />
           <StaticResource x:Key="SliderTrackFillPointerOver" ResourceKey="TrackBrush" />
           <StaticResource x:Key="SliderTrackFillPressed" ResourceKey="TrackBrush" />
@@ -130,8 +106,8 @@
           <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="ThumbBrush" />
           <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="ThumbBrush" />
           <StaticResource x:Key="SliderThumbBackgroundDisabled" ResourceKey="ThumbBrush" />
-          <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SurfaceElevatedBrush" />
-          <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="SeparatorBrush" />
+          <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SurfaceBaseBrush" />
+          <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="OverlayEdgeBrush" />
           <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="FillHoverBrush" />
           <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="FillPressedBrush" />
           <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="TextPrimaryBrush" />
@@ -140,10 +116,10 @@
           <StaticResource x:Key="MenuFlyoutItemForegroundDisabled" ResourceKey="TextPrimaryBrush" />
           <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" ResourceKey="TextSecondaryBrush" />
           <StaticResource x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" ResourceKey="TextSecondaryBrush" />
-          <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="SurfaceElevatedBrush" />
-          <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="SeparatorBrush" />
-          <StaticResource x:Key="ToolTipBackground" ResourceKey="SurfaceElevatedBrush" />
-          <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="SeparatorBrush" />
+          <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="SurfaceBaseBrush" />
+          <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="OverlayEdgeBrush" />
+          <StaticResource x:Key="ToolTipBackground" ResourceKey="SurfaceBaseBrush" />
+          <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="OverlayEdgeBrush" />
           <StaticResource x:Key="ToolTipForeground" ResourceKey="TextPrimaryBrush" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
@@ -161,15 +137,18 @@
       <x:Double x:Key="BrandRowHeight">38</x:Double>
       <StaticResource x:Key="ControlContentThemeFontSize" ResourceKey="BodyFontSize" />
 
-      <!-- Shape: 10 for menus, flyouts, cards and the liquid panes; 7 for controls; 6 for list and menu items (4 inside
-           a 10 shape, so the corners stay concentric); 5 for compact controls; 12 for the 40 px icon swatches only. -->
+      <!-- Shape: 10 for menus, flyouts and cards; 7 for controls; 6 for list and menu items (4 inside a 10 shape, so the
+           corners stay concentric); 5 for compact controls; 12 for the 40 px icon swatches only. The liquid style
+           rounds controls fully instead (CapsuleCornerRadius, below the button styles); rows and overlays keep theirs. -->
       <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
       <CornerRadius x:Key="ItemCornerRadius">6</CornerRadius>
       <CornerRadius x:Key="CompactCornerRadius">5</CornerRadius>
       <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
       <CornerRadius x:Key="SwatchCornerRadius">12</CornerRadius>
+      <!-- Larger than half of any control's height: Skia rounds each end into a half circle. -->
+      <CornerRadius x:Key="CapsuleCornerRadius">999</CornerRadius>
 
-      <!-- Menus, flyouts and tooltips: 4 px inset, 28 px items, hairline separators. -->
+      <!-- Menus, flyouts and tooltips: 4 px inset, 28 px items, hairline separators between groups. -->
       <Thickness x:Key="FlyoutBorderThemePadding">4</Thickness>
       <Thickness x:Key="MenuFlyoutScrollerMargin">0</Thickness>
       <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">8,4,12,5</Thickness>
@@ -293,6 +272,10 @@
         <Border Margin="-3" BorderThickness="2" CornerRadius="15" BorderBrush="{DynamicResource AccentBrush}"
                 AdornerLayer.IsClipEnabled="False" />
       </FocusAdornerTemplate>
+      <FocusAdornerTemplate x:Key="CapsuleFocusRing">
+        <Border Margin="-3" BorderThickness="2" CornerRadius="{StaticResource CapsuleCornerRadius}"
+                BorderBrush="{DynamicResource AccentBrush}" AdornerLayer.IsClipEnabled="False" />
+      </FocusAdornerTemplate>
 
       <!-- A settings row with a switch, at least 36 tall: the whole row toggles; the 38 × 22 track is accent when on and
            ends 8 inside the row, as the other rows' content. -->
@@ -380,9 +363,9 @@
         </Style>
       </ControlTheme>
 
-      <!-- One choice of a segmented control: 26 tall, at least 64 wide, radius 5 inside its 2 px inset track
-           (Border.segments, radius 7); the chosen one is raised on SegmentSelectedBrush. Choices of one control share
-           a GroupName. -->
+      <!-- One choice of a segmented control: 26 tall, at least 64 wide, radius 5, 2 apart in Border.segments, which
+           draws nothing; the chosen one takes the selection, as a chosen row. Choices of one control share a
+           GroupName. -->
       <ControlTheme x:Key="NoSegment" TargetType="RadioButton">
         <Setter Property="MinWidth" Value="64" />
         <Setter Property="Height" Value="26" />
@@ -413,7 +396,7 @@
           <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
         </Style>
         <Style Selector="^:checked /template/ Border#PART_Segment">
-          <Setter Property="Background" Value="{DynamicResource SegmentSelectedBrush}" />
+          <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
         </Style>
         <Style Selector="^:disabled">
           <Setter Property="Opacity" Value="0.4" />
@@ -461,8 +444,8 @@
 
   <FluentTheme>
     <FluentTheme.Palettes>
-      <ColorPaletteResources x:Key="Light" Accent="{StaticResource BrandAccentLight}" RegionColor="#FFE8E8EA" ErrorText="#FFA14A46" />
-      <ColorPaletteResources x:Key="Dark" Accent="{StaticResource BrandAccentDark}" RegionColor="#FF171717" ErrorText="#FFD98A86" />
+      <ColorPaletteResources x:Key="Light" Accent="{StaticResource BrandAccentLight}" RegionColor="#FFF2F2F2" ErrorText="#FFA14A46" />
+      <ColorPaletteResources x:Key="Dark" Accent="{StaticResource BrandAccentDark}" RegionColor="#FF1E1E1E" ErrorText="#FFD98A86" />
     </FluentTheme.Palettes>
   </FluentTheme>
 
@@ -544,7 +527,7 @@
   </Style>
 
   <!-- Icon buttons: 32 px (28 small), transparent until hovered; toggles show the accent glyph. Glyphs at rest
-       use the chrome secondary tone, which reads on glass, solid chrome and content alike. -->
+       use the chrome secondary tone, which reads on the surface, solid or glass. -->
   <Style Selector="Button.icon, ToggleButton.icon">
     <Setter Property="Width" Value="32" />
     <Setter Property="Height" Value="32" />
@@ -581,10 +564,9 @@
     <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
-  <!-- On glass a toggled button sits on a denser plate of the glass, so it shows over any desktop, and its glyph
-       keeps 3:1 on that plate. -->
+  <!-- On glass the accent of text and glyphs is the one drawn for the glass (GlassAccentBrush), legible over any
+       desktop on the surface and on the toggled fill. -->
   <Style Selector=":is(Window).glass ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource GlassSelectedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GlassAccentBrush}" />
   </Style>
   <!-- Disabled controls keep their resting look at 40 %. -->
@@ -656,6 +638,24 @@
     <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
+  <!-- On glass a link is text on the glass: the accent drawn for it. -->
+  <Style Selector=":is(Window).glass Button.link">
+    <Setter Property="Foreground" Value="{DynamicResource GlassAccentBrush}" />
+  </Style>
+  <Style Selector=":is(Window).glass Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter, :is(Window).glass Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GlassAccentBrush}" />
+  </Style>
+
+  <!-- Liquid: the controls are capsules, square icon buttons circles, and the focus ring follows. Rows, overlays and
+       the window keep their radii. The shapes follow the style alone, with or without the glass. -->
+  <Style Selector=":is(Window).liquid Button.icon, :is(Window).liquid ToggleButton.icon, :is(Window).liquid Button.push, :is(Window).liquid Button.primary, :is(Window).liquid Button.link">
+    <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
+    <Setter Property="FocusAdorner" Value="{StaticResource CapsuleFocusRing}" />
+  </Style>
+  <Style Selector=":is(Window).liquid Border.segments RadioButton">
+    <Setter Property="CornerRadius" Value="{StaticResource CapsuleCornerRadius}" />
+    <Setter Property="FocusAdorner" Value="{StaticResource CapsuleFocusRing}" />
+  </Style>
 
   <!-- Settings: one gear button opens a flyout of rows; a row's restriction is one line under it. -->
   <Style Selector="FlyoutPresenter.settings">
@@ -703,11 +703,8 @@
     <Setter Property="Background" Value="{DynamicResource FillPressedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
-  <!-- A segmented control: its choices (NoSegment) on a neutral track. -->
+  <!-- A segmented control: its choices (NoSegment) side by side, without a track. -->
   <Style Selector="Border.segments">
-    <Setter Property="Background" Value="{DynamicResource FillSelectedBrush}" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="2" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Slider.setting">
@@ -724,24 +721,15 @@
     <Setter Property="TextAlignment" Value="Right" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <!-- A 6 px accent dot: something waits, such as an update. -->
+  <!-- A 6 px accent dot: something waits, such as an update. On glass, the accent drawn for it. -->
   <Style Selector="Ellipse.badge">
     <Setter Property="Width" Value="6" />
     <Setter Property="Height" Value="6" />
     <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <!-- Liquid glass: the ground under the floating panes, in the content's own colour, and each pane's one line: a
-       hairline, or over the glass the darker edge that also shows against a light desktop. Each app sets the fill. -->
-  <Style Selector="a|GlassField">
-    <Setter Property="IsVisible" Value="False" />
-  </Style>
-  <Style Selector=":is(Window).liquid a|GlassField">
-    <Setter Property="IsVisible" Value="True" />
-    <Setter Property="Outline" Value="{DynamicResource SeparatorBrush}" />
-  </Style>
-  <Style Selector=":is(Window).liquid.glass a|GlassField">
-    <Setter Property="Outline" Value="{DynamicResource GlassEdgeBrush}" />
+  <Style Selector=":is(Window).glass Ellipse.badge">
+    <Setter Property="Fill" Value="{DynamicResource GlassAccentBrush}" />
   </Style>
   <!-- The row under a disclosure row: a label and its choices, as tall as 40 px swatches with 4 above and below. -->
   <Style Selector="Grid.choiceRow">
@@ -766,10 +754,11 @@
     <Setter Property="Margin" Value="8,0,0,0" />
   </Style>
 
-  <!-- Menus and tooltips: opaque elevated surface with a hairline; menus radius 10, items 6, tooltips 7. -->
+  <!-- Menus and tooltips: the opaque surface with the overlay edge as their one edge, over glass too; menus radius 10,
+       items 6, tooltips 7. -->
   <Style Selector="ContextMenu">
-    <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBaseBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource OverlayEdgeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
     <Setter Property="Padding" Value="4" />
